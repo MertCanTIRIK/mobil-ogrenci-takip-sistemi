@@ -1,0 +1,41 @@
+export const lightColors = {
+  primary: '#0F172A',
+  secondary: '#2563EB',
+  background: '#F8FAFC',
+  surface: '#FFFFFF',
+  text: '#111827',
+  textSecondary: '#6B7280',
+  border: '#E5E7EB',
+  error: '#DC2626',
+  success: '#16A34A',
+  warning: '#F59E0B',
+  info: '#3B82F6',
+  card: '#FFFFFF',
+  inputBg: '#F9FAFB',
+  shadow: '#000000',
+  overlay: 'rgba(0,0,0,0.5)',
+  tabBar: '#FFFFFF',
+  tabBarInactive: '#9CA3AF',
+};
+
+export const darkColors = {
+  primary: '#E2E8F0',
+  secondary: '#3B82F6',
+  background: '#0F172A',
+  surface: '#1E293B',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  border: '#334155',
+  error: '#EF4444',
+  success: '#22C55E',
+  warning: '#FBBF24',
+  info: '#60A5FA',
+  card: '#1E293B',
+  inputBg: '#1E293B',
+  shadow: '#000000',
+  overlay: 'rgba(0,0,0,0.7)',
+  tabBar: '#1E293B',
+  tabBarInactive: '#64748B',
+};
+
+export type ThemeColors = typeof lightColors;
