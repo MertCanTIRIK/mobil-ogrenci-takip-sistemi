@@ -6,12 +6,14 @@ import { getStorage } from 'firebase/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const firebaseConfig = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_AUTH_DOMAIN',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_STORAGE_BUCKET',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_APP_ID',
+  apiKey: 'BURAYA_FIREBASE_APIKEY',
+  authDomain: 'BURAYA_FIREBASE_PROJE_ID.firebaseapp.com',
+  databaseURL: 'https://BURAYA_FIREBASE_PROJE_ID-default-rtdb.firebaseio.com',
+  projectId: 'BURAYA_FIREBASE_PROJE_ID',
+  storageBucket: 'BURAYA_FIREBASE_PROJE_ID.firebasestorage.app',
+  messagingSenderId: 'BURAYA_FIREBASE_MESSAGINGSENDERID',
+  appId: 'BURAYA_FIREBASE_APPID',
+  measurementId: 'G-MC5H6MQSVB',
 };
 
 const app = initializeApp(firebaseConfig);
