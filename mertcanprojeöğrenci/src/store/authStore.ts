@@ -22,6 +22,22 @@ import { User, ActivationCode } from '../types';
 import { COLLECTIONS } from '../constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+const getFirebaseErrorMessage = (error: unknown): string => {
+  if (!(error instanceof Error)) return 'Bir hata oluştu';
+  const msg = error.message;
+  if (msg.includes('auth/invalid-email')) return 'Geçersiz e-posta adresi';
+  if (msg.includes('auth/user-disabled')) return 'Bu hesap devre dışı bırakılmış';
+  if (msg.includes('auth/user-not-found')) return 'Bu e-posta ile kayıtlı hesap bulunamadı';
+  if (msg.includes('auth/wrong-password')) return 'Şifre yanlış';
+  if (msg.includes('auth/invalid-credential')) return 'E-posta veya şifre hatalı';
+  if (msg.includes('auth/email-already-in-use')) return 'Bu e-posta adresi zaten kullanılıyor';
+  if (msg.includes('auth/weak-password')) return 'Şifre çok zayıf, en az 6 karakter olmalıdır';
+  if (msg.includes('auth/network-request-failed')) return 'İnternet bağlantısı yok';
+  if (msg.includes('auth/too-many-requests')) return 'Çok fazla deneme yapıldı, lütfen bekleyin';
+  if (msg.includes('auth/operation-not-allowed')) return 'Bu işlem şu an için kullanılamıyor';
+  return msg;
+};
+
 interface AuthState {
   user: User | null;
   firebaseUser: FirebaseUser | null;
@@ -50,6 +66,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
 
   initialize: () => {
+    signOut(auth).catch(() => {});
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         try {
@@ -90,8 +107,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         throw new Error('Kullanıcı profili bulunamadı');
       }
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Giriş başarısız';
-      set({ error: message, loading: false });
+      set({ error: getFirebaseErrorMessage(error), loading: false });
       throw error;
     }
   },
@@ -153,8 +169,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Kayıt başarısız';
-      set({ error: message, loading: false });
+      const msg = error instanceof Error && error.message.includes('auth/')
+        ? getFirebaseErrorMessage(error)
+        : error instanceof Error ? error.message : 'Kayıt başarısız';
+      set({ error: msg, loading: false });
       throw error;
     }
   },
@@ -176,8 +194,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await sendPasswordResetEmail(auth, email);
       set({ loading: false });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'İşlem başarısız';
-      set({ error: message, loading: false });
+      set({ error: getFirebaseErrorMessage(error), loading: false });
       throw error;
     }
   },

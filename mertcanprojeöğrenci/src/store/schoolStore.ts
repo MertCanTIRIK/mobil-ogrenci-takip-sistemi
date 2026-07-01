@@ -7,7 +7,6 @@ import {
   doc,
   getDocs,
   query,
-  orderBy,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -32,12 +31,18 @@ export const useSchoolStore = create<SchoolState>((set) => ({
   fetchSchools: async () => {
     set({ loading: true, error: null });
     try {
-      const q = query(collection(db, COLLECTIONS.SCHOOLS), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, COLLECTIONS.SCHOOLS));
       const snapshot = await getDocs(q);
-      const schools = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as School));
+      const schools = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as School))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
       set({ schools, loading: false });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Okullar yüklenemedi';
+      const message = error instanceof Error ? error.message : 'Kurumlar yüklenemedi';
       set({ error: message, loading: false });
     }
   },
@@ -45,17 +50,25 @@ export const useSchoolStore = create<SchoolState>((set) => ({
   addSchool: async (name) => {
     set({ loading: true, error: null });
     try {
-      await addDoc(collection(db, COLLECTIONS.SCHOOLS), {
+      const docRef = await addDoc(collection(db, COLLECTIONS.SCHOOLS), {
         name,
         createdAt: Timestamp.now(),
       });
-      const q = query(collection(db, COLLECTIONS.SCHOOLS), orderBy('createdAt', 'desc'));
-      const snapshot = await getDocs(q);
-      const schools = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as School));
-      set({ schools, loading: false });
+
+      const newSchool: School = {
+        id: docRef.id,
+        name,
+        createdAt: Timestamp.now(),
+      };
+
+      set((state) => ({
+        schools: [newSchool, ...state.schools],
+        loading: false,
+      }));
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Okul eklenemedi';
+      const message = error instanceof Error ? error.message : 'Kurum eklenemedi';
       set({ error: message, loading: false });
+      throw error;
     }
   },
 
@@ -68,8 +81,9 @@ export const useSchoolStore = create<SchoolState>((set) => ({
         loading: false,
       }));
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Okul güncellenemedi';
+      const message = error instanceof Error ? error.message : 'Kurum güncellenemedi';
       set({ error: message, loading: false });
+      throw error;
     }
   },
 
@@ -82,8 +96,9 @@ export const useSchoolStore = create<SchoolState>((set) => ({
         loading: false,
       }));
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Okul silinemedi';
+      const message = error instanceof Error ? error.message : 'Kurum silinemedi';
       set({ error: message, loading: false });
+      throw error;
     }
   },
 }));

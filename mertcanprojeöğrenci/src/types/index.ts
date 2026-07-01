@@ -1,6 +1,8 @@
 import { Timestamp } from 'firebase/firestore';
 
-export type UserRole = 'admin' | 'teacher' | 'parent' | 'student';
+export type UserRole = 'admin' | 'teacher' | 'hoca' | 'parent' | 'student';
+
+export type ClassType = 'school' | 'religious';
 
 export interface School {
   id: string;
@@ -13,6 +15,7 @@ export interface Class {
   schoolId: string;
   name: string;
   grade: string;
+  type: ClassType;
   createdAt: Timestamp;
 }
 
@@ -53,6 +56,7 @@ export interface Teacher {
   createdAt: Timestamp;
 }
 
+// Okul sınav sonuçları (öğretmen girer)
 export interface ExamResult {
   id: string;
   studentId: string;
@@ -64,6 +68,21 @@ export interface ExamResult {
   sosyal: number;
   ingilizce: number;
   totalNet: number;
+  createdAt: Timestamp;
+}
+
+// Dini ders sınav sonuçları (hoca girer)
+export interface ReligiousExamResult {
+  id: string;
+  studentId: string;
+  hocaId: string;
+  examName: string;
+  kuran: number;
+  tecvid: number;
+  diniBilgiler: number;
+  arapca: number;
+  siyer: number;
+  totalScore: number;
   createdAt: Timestamp;
 }
 
@@ -84,6 +103,19 @@ export interface ClassEvaluation {
   score: number;
   level: string;
   comment: string;
+  createdAt: Timestamp;
+}
+
+// Yoklama
+export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
+
+export interface Attendance {
+  id: string;
+  classId: string;
+  studentId: string;
+  date: string; // YYYY-MM-DD
+  status: AttendanceStatus;
+  markedBy: string;
   createdAt: Timestamp;
 }
 

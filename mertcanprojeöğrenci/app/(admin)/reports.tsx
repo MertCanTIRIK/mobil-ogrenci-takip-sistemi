@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { COLLECTIONS } from '../../src/constants';
@@ -17,9 +17,16 @@ export default function ReportsScreen() {
 
   const fetchData = useCallback(async () => {
     try {
-      const q = query(collection(db, COLLECTIONS.EXAM_RESULTS), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, COLLECTIONS.EXAM_RESULTS));
       const snap = await getDocs(q);
-      setResults(snap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamResult)));
+      const allResults = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
+      setResults(allResults);
     } catch {
       // silent
     } finally {

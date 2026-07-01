@@ -4,10 +4,8 @@ import {
   getDocs,
   query,
   where,
-  orderBy,
   doc,
   deleteDoc,
-  getDoc,
   QueryConstraint,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -30,16 +28,21 @@ export const useTeacherStore = create<TeacherState>((set) => ({
   fetchTeachers: async (schoolId) => {
     set({ loading: true, error: null });
     try {
-      const constraints: QueryConstraint[] = [where('role', '==', 'teacher')];
+      const constraints: QueryConstraint[] = [where('role', 'in', ['teacher', 'hoca'])];
       if (schoolId) constraints.push(where('schoolId', '==', schoolId));
-      constraints.push(orderBy('createdAt', 'desc'));
 
       const q = query(collection(db, COLLECTIONS.USERS), ...constraints);
       const snapshot = await getDocs(q);
-      const teachers = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as User));
+      const teachers = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as User))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
       set({ teachers, loading: false });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Öğretmenler yüklenemedi';
+      const message = error instanceof Error ? error.message : 'Hocalar yüklenemedi';
       set({ error: message, loading: false });
     }
   },
@@ -53,7 +56,7 @@ export const useTeacherStore = create<TeacherState>((set) => ({
         loading: false,
       }));
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Öğretmen silinemedi';
+      const message = error instanceof Error ? error.message : 'Hoca silinemedi';
       set({ error: message, loading: false });
     }
   },

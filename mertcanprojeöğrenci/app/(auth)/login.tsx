@@ -57,6 +57,26 @@ export default function LoginScreen() {
       if (!rememberMe) {
         await AsyncStorage.removeItem('@last_email');
       }
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        switch (currentUser.role) {
+          case 'admin':
+            router.replace('/(admin)/dashboard');
+            break;
+          case 'teacher':
+            router.replace('/(teacher)/dashboard');
+            break;
+          case 'parent':
+            router.replace('/(parent)/dashboard');
+            break;
+          case 'hoca':
+            router.replace('/(hoca)/dashboard');
+            break;
+          case 'student':
+            router.replace('/(student)/dashboard');
+            break;
+        }
+      }
     } catch {
       // error handled by store
     }
@@ -78,7 +98,7 @@ export default function LoginScreen() {
       >
         <View style={styles.header}>
           <Text style={styles.logo}>🎓</Text>
-          <Text style={[styles.title, { color: colors.text }]}>Öğrenci Takip</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Öğrenci Takip Mobil</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             Değerlendirme Sistemi
           </Text>
@@ -150,6 +170,7 @@ export default function LoginScreen() {
             title="Giriş Yap"
             onPress={handleSubmit(onSubmit)}
             loading={loading}
+            variant="secondary"
             style={styles.loginButton}
           />
 

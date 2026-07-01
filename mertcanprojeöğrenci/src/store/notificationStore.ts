@@ -5,7 +5,6 @@ import {
   getDocs,
   query,
   where,
-  orderBy,
   updateDoc,
   doc,
   Timestamp,
@@ -35,13 +34,16 @@ export const useNotificationStore = create<NotificationState>((set) => ({
     try {
       const q = query(
         collection(db, COLLECTIONS.NOTIFICATIONS),
-        where('userId', '==', userId),
-        orderBy('createdAt', 'desc')
+        where('userId', '==', userId)
       );
       const snapshot = await getDocs(q);
-      const notifications = snapshot.docs.map(
-        (d) => ({ id: d.id, ...d.data() } as Notification)
-      );
+      const notifications = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as Notification))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
       const unreadCount = notifications.filter((n) => !n.read).length;
       set({ notifications, unreadCount, loading: false });
     } catch (error: unknown) {

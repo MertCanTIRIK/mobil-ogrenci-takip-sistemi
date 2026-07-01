@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLLECTIONS } from '../../src/constants';
-import { ExamResult, StudentEvaluation, Student } from '../../src/types';
+import { ExamResult, StudentEvaluation } from '../../src/types';
 import { StatCard, Card, Loading } from '../../src/components';
 import { formatDate } from '../../src/utils/helpers';
 
@@ -36,29 +36,39 @@ export default function ParentDashboard() {
         getDocs(
           query(
             collection(db, COLLECTIONS.EXAM_RESULTS),
-            where('studentId', '==', studentId),
-            orderBy('createdAt', 'desc'),
-            limit(10)
+            where('studentId', '==', studentId)
           )
         ),
         getDocs(
           query(
             collection(db, COLLECTIONS.STUDENT_EVALUATIONS),
-            where('studentId', '==', studentId),
-            orderBy('createdAt', 'desc'),
-            limit(1)
+            where('studentId', '==', studentId)
           )
         ),
       ]);
 
-      const exams = examsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamResult));
+      const exams = examsSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        })
+        .slice(0, 10);
       if (exams.length > 0) {
         setLastExam(exams[0]);
         setAvgNet(Math.round(exams.reduce((a, e) => a + e.totalNet, 0) / exams.length));
       }
 
-      if (!evalsSnap.empty) {
-        setLastEval({ id: evalsSnap.docs[0].id, ...evalsSnap.docs[0].data() } as StudentEvaluation);
+      const evals = evalsSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
+      if (evals.length > 0) {
+        setLastEval(evals[0]);
       }
     } catch {
       // silent
@@ -97,7 +107,7 @@ export default function ParentDashboard() {
 
       {lastEval && (
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Son Öğretmen Yorumu</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Son Hoca Yorumu</Text>
           <Card>
             <View style={styles.evalRow}>
               <Text style={[styles.evalScore, { color: colors.secondary }]}>

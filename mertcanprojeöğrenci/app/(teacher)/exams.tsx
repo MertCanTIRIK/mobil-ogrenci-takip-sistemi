@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Alert, ScrollView } from 'react-native';
-import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
@@ -159,7 +159,7 @@ export default function ExamsScreen() {
           <Input label="Sosyal (0-20)" value={sosyal} onChangeText={setSosyal} keyboardType="number-pad" />
           <Input label="İngilizce (0-20)" value={ingilizce} onChangeText={setIngilizce} keyboardType="number-pad" />
 
-          <Button title="Kaydet" onPress={handleSave} loading={loading} style={{ marginTop: 8 }} />
+          <Button title="Kaydet" onPress={handleSave} loading={loading} variant="secondary" style={{ marginTop: 8 }} />
         </ScrollView>
       </Modal>
     </View>

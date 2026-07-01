@@ -26,9 +26,9 @@ export default function SettingsScreen() {
   };
 
   const menuItems = [
-    { icon: '🏫', label: 'Okullar', onPress: () => router.push('/(admin)/schools') },
+    { icon: '🏠', label: 'Kurumlar', onPress: () => router.push('/(admin)/schools') },
     { icon: '👨‍🎓', label: 'Öğrenciler', onPress: () => router.push('/(admin)/students') },
-    { icon: '👩‍🏫', label: 'Öğretmenler', onPress: () => router.push('/(admin)/teachers') },
+    { icon: '👩‍🏫', label: 'Hocalar', onPress: () => router.push('/(admin)/teachers') },
     { icon: '👨‍👩‍👧', label: 'Veliler', onPress: () => router.push('/(admin)/parents') },
     { icon: '🔑', label: 'Aktivasyon Kodları', onPress: () => router.push('/(admin)/activation-codes') },
     { icon: '📊', label: 'Raporlar', onPress: () => router.push('/(admin)/reports') },

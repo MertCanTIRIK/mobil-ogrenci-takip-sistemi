@@ -20,7 +20,7 @@ export default function TeachersScreen() {
   );
 
   const handleDelete = (teacher: User) => {
-    Alert.alert('Öğretmen Sil', `"${teacher.fullName}" öğretmenini silmek istediğinize emin misiniz?`, [
+    Alert.alert('Hoca Sil', `"${teacher.fullName}" hocayı silmek istediğinize emin misiniz?`, [
       { text: 'İptal', style: 'cancel' },
       { text: 'Sil', style: 'destructive', onPress: () => deleteTeacher(teacher.id) },
     ]);
@@ -28,14 +28,14 @@ export default function TeachersScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Öğretmenler" subtitle={`${teachers.length} öğretmen`} />
+      <Header title="Hocalar" subtitle={`${teachers.length} hoca`} />
 
       <View style={styles.content}>
-        <SearchBar value={search} onChangeText={setSearch} placeholder="Öğretmen ara..." />
+        <SearchBar value={search} onChangeText={setSearch} placeholder="Hoca ara..." />
         {loading ? (
           <Loading />
         ) : filtered.length === 0 ? (
-          <EmptyState icon="👩‍🏫" title="Öğretmen Bulunamadı" description="Henüz öğretmen kaydı yok." />
+          <EmptyState icon="👩‍🏫" title="Hoca Bulunamadı" description="Henüz hoca kaydı yok." />
         ) : (
           <FlatList
             data={filtered}
@@ -49,7 +49,7 @@ export default function TeachersScreen() {
                     <Text style={[styles.email, { color: colors.textSecondary }]}>{item.email}</Text>
                     <Text style={[styles.phone, { color: colors.textSecondary }]}>{item.phone}</Text>
                   </View>
-                  <Badge label="Öğretmen" variant="success" />
+                  <Badge label="Hoca" variant="success" />
                 </View>
               </Card>
             )}

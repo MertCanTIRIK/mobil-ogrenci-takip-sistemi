@@ -5,7 +5,6 @@ import {
   getDocs,
   query,
   where,
-  orderBy,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -34,13 +33,16 @@ export const useEvaluationStore = create<EvaluationState>((set) => ({
     try {
       const q = query(
         collection(db, COLLECTIONS.STUDENT_EVALUATIONS),
-        where('studentId', '==', studentId),
-        orderBy('createdAt', 'desc')
+        where('studentId', '==', studentId)
       );
       const snapshot = await getDocs(q);
-      const evals = snapshot.docs.map(
-        (d) => ({ id: d.id, ...d.data() } as StudentEvaluation)
-      );
+      const evals = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
       set({ studentEvaluations: evals, loading: false });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Değerlendirmeler yüklenemedi';
@@ -53,13 +55,16 @@ export const useEvaluationStore = create<EvaluationState>((set) => ({
     try {
       const q = query(
         collection(db, COLLECTIONS.CLASS_EVALUATIONS),
-        where('classId', '==', classId),
-        orderBy('createdAt', 'desc')
+        where('classId', '==', classId)
       );
       const snapshot = await getDocs(q);
-      const evals = snapshot.docs.map(
-        (d) => ({ id: d.id, ...d.data() } as ClassEvaluation)
-      );
+      const evals = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as ClassEvaluation))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
       set({ classEvaluations: evals, loading: false });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Değerlendirmeler yüklenemedi';
@@ -70,20 +75,21 @@ export const useEvaluationStore = create<EvaluationState>((set) => ({
   addStudentEvaluation: async (data) => {
     set({ loading: true, error: null });
     try {
-      await addDoc(collection(db, COLLECTIONS.STUDENT_EVALUATIONS), {
+      const docRef = await addDoc(collection(db, COLLECTIONS.STUDENT_EVALUATIONS), {
         ...data,
         createdAt: Timestamp.now(),
       });
-      const q = query(
-        collection(db, COLLECTIONS.STUDENT_EVALUATIONS),
-        where('studentId', '==', data.studentId),
-        orderBy('createdAt', 'desc')
-      );
-      const snapshot = await getDocs(q);
-      const evals = snapshot.docs.map(
-        (d) => ({ id: d.id, ...d.data() } as StudentEvaluation)
-      );
-      set({ studentEvaluations: evals, loading: false });
+
+      const newEval: StudentEvaluation = {
+        ...data,
+        id: docRef.id,
+        createdAt: Timestamp.now(),
+      };
+
+      set((state) => ({
+        studentEvaluations: [newEval, ...state.studentEvaluations],
+        loading: false,
+      }));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Değerlendirme eklenemedi';
       set({ error: message, loading: false });
@@ -93,20 +99,21 @@ export const useEvaluationStore = create<EvaluationState>((set) => ({
   addClassEvaluation: async (data) => {
     set({ loading: true, error: null });
     try {
-      await addDoc(collection(db, COLLECTIONS.CLASS_EVALUATIONS), {
+      const docRef = await addDoc(collection(db, COLLECTIONS.CLASS_EVALUATIONS), {
         ...data,
         createdAt: Timestamp.now(),
       });
-      const q = query(
-        collection(db, COLLECTIONS.CLASS_EVALUATIONS),
-        where('classId', '==', data.classId),
-        orderBy('createdAt', 'desc')
-      );
-      const snapshot = await getDocs(q);
-      const evals = snapshot.docs.map(
-        (d) => ({ id: d.id, ...d.data() } as ClassEvaluation)
-      );
-      set({ classEvaluations: evals, loading: false });
+
+      const newEval: ClassEvaluation = {
+        ...data,
+        id: docRef.id,
+        createdAt: Timestamp.now(),
+      };
+
+      set((state) => ({
+        classEvaluations: [newEval, ...state.classEvaluations],
+        loading: false,
+      }));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Değerlendirme eklenemedi';
       set({ error: message, loading: false });

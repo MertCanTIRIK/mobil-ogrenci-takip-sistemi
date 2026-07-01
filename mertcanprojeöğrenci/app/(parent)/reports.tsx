@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
@@ -35,20 +35,32 @@ export default function ParentReportsScreen() {
           getDocs(
             query(
               collection(db, COLLECTIONS.STUDENT_EVALUATIONS),
-              where('studentId', '==', studentId),
-              orderBy('createdAt', 'desc')
+              where('studentId', '==', studentId)
             )
           ),
           getDocs(
             query(
               collection(db, COLLECTIONS.EXAM_RESULTS),
-              where('studentId', '==', studentId),
-              orderBy('createdAt', 'asc')
+              where('studentId', '==', studentId)
             )
           ),
         ]);
-        setEvaluations(evalsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation)));
-        setExams(examsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamResult)));
+        const evs = evalsSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation))
+          .sort((a, b) => {
+            const aTime = a.createdAt?.toMillis?.() ?? 0;
+            const bTime = b.createdAt?.toMillis?.() ?? 0;
+            return bTime - aTime;
+          });
+        const exs = examsSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
+          .sort((a, b) => {
+            const aTime = a.createdAt?.toMillis?.() ?? 0;
+            const bTime = b.createdAt?.toMillis?.() ?? 0;
+            return aTime - bTime;
+          });
+        setEvaluations(evs);
+        setExams(exs);
       } catch {
         // silent
       } finally {
@@ -91,9 +103,9 @@ export default function ParentReportsScreen() {
           </Card>
         )}
 
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Öğretmen Değerlendirmeleri</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Hoca Değerlendirmeleri</Text>
         {evaluations.length === 0 ? (
-          <EmptyState icon="⭐" title="Değerlendirme Yok" description="Henüz öğretmen değerlendirmesi yapılmamış." />
+          <EmptyState icon="⭐" title="Değerlendirme Yok" description="Henüz hoca değerlendirmesi yapılmamış." />
         ) : (
           evaluations.map((ev) => (
             <Card key={ev.id}>

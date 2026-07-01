@@ -4,7 +4,6 @@ import {
   getDocs,
   query,
   where,
-  orderBy,
   doc,
   deleteDoc,
   getDoc,
@@ -37,7 +36,6 @@ export const useStudentStore = create<StudentState>((set) => ({
       const constraints = [];
       if (schoolId) constraints.push(where('schoolId', '==', schoolId));
       if (classId) constraints.push(where('classId', '==', classId));
-      constraints.push(orderBy('createdAt', 'desc'));
 
       const q = query(collection(db, COLLECTIONS.STUDENTS), ...constraints);
       const snapshot = await getDocs(q);
@@ -51,6 +49,12 @@ export const useStudentStore = create<StudentState>((set) => ({
           user: userDoc.exists() ? ({ id: userDoc.id, ...userDoc.data() } as User) : undefined,
         });
       }
+
+      students.sort((a, b) => {
+        const aTime = a.createdAt?.toMillis?.() ?? 0;
+        const bTime = b.createdAt?.toMillis?.() ?? 0;
+        return bTime - aTime;
+      });
 
       set({ students, loading: false });
     } catch (error: unknown) {

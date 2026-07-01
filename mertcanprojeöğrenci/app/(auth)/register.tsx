@@ -15,6 +15,7 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { registerSchema, RegisterFormData } from '../../src/validations';
 import { Button, Input, Card, Header } from '../../src/components';
+import { UserRole } from '../../src/types';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -45,10 +46,23 @@ export default function RegisterScreen() {
     }
   }, [error]);
 
+  const redirectByRole = (role: UserRole) => {
+    switch (role) {
+      case 'admin': router.replace('/(admin)/dashboard'); break;
+      case 'teacher': router.replace('/(teacher)/dashboard'); break;
+      case 'hoca': router.replace('/(hoca)/dashboard'); break;
+      case 'parent': router.replace('/(parent)/dashboard'); break;
+      case 'student': router.replace('/(student)/dashboard'); break;
+    }
+  };
+
   const onSubmit = async (data: RegisterFormData) => {
     try {
       await register(data.email, data.password, data.fullName, data.phone, data.activationCode);
-      Alert.alert('Başarılı', 'Hesabınız oluşturuldu!');
+      const currentUser = useAuthStore.getState().user;
+      Alert.alert('Başarılı', 'Hesabınız oluşturuldu!', [
+        { text: 'Tamam', onPress: () => currentUser && redirectByRole(currentUser.role) },
+      ]);
     } catch {
       // error handled by store
     }

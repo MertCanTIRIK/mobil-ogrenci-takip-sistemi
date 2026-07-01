@@ -69,15 +69,15 @@ export default function AdminDashboard() {
 
   const pieData = [
     { value: stats.totalStudents, color: '#2563EB', text: 'Öğrenci' },
-    { value: stats.totalTeachers, color: '#16A34A', text: 'Öğretmen' },
+    { value: stats.totalTeachers, color: '#16A34A', text: 'Hoca' },
     { value: stats.totalParents, color: '#F59E0B', text: 'Veli' },
   ];
 
   const barData = [
-    { value: stats.totalSchools, label: 'Okul', frontColor: '#2563EB' },
+    { value: stats.totalSchools, label: 'Kurum', frontColor: '#2563EB' },
     { value: stats.totalClasses, label: 'Sınıf', frontColor: '#16A34A' },
     { value: stats.totalStudents, label: 'Öğrenci', frontColor: '#F59E0B' },
-    { value: stats.totalTeachers, label: 'Öğretmen', frontColor: '#EF4444' },
+    { value: stats.totalTeachers, label: 'Hoca', frontColor: '#EF4444' },
   ];
 
   return (
@@ -91,13 +91,13 @@ export default function AdminDashboard() {
       </View>
 
       <View style={styles.statsRow}>
-        <StatCard title="Okullar" value={stats.totalSchools} icon="🏫" color="#2563EB" />
+        <StatCard title="Kurumlar" value={stats.totalSchools} icon="🏠" color="#2563EB" />
         <StatCard title="Sınıflar" value={stats.totalClasses} icon="📚" color="#16A34A" />
       </View>
 
       <View style={styles.statsRow}>
         <StatCard title="Öğrenciler" value={stats.totalStudents} icon="👨‍🎓" color="#F59E0B" />
-        <StatCard title="Öğretmenler" value={stats.totalTeachers} icon="👩‍🏫" color="#EF4444" />
+        <StatCard title="Hocalar" value={stats.totalTeachers} icon="👩‍🏫" color="#EF4444" />
       </View>
 
       <View style={styles.statsRow}>

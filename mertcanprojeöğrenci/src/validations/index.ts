@@ -18,13 +18,13 @@ export const registerSchema = z.object({
 });
 
 export const schoolSchema = z.object({
-  name: z.string().min(2, 'Okul adı en az 2 karakter olmalıdır'),
+  name: z.string().min(2, 'Kurum adı en az 2 karakter olmalıdır'),
 });
 
 export const classSchema = z.object({
   name: z.string().min(1, 'Sınıf adı giriniz'),
   grade: z.string().min(1, 'Sınıf seviyesi giriniz'),
-  schoolId: z.string().min(1, 'Okul seçiniz'),
+  schoolId: z.string().min(1, 'Kurum seçiniz'),
 });
 
 export const examResultSchema = z.object({
@@ -44,7 +44,7 @@ export const evaluationSchema = z.object({
 
 export const activationCodeSchema = z.object({
   role: z.enum(['student', 'parent', 'teacher']),
-  schoolId: z.string().min(1, 'Okul seçiniz'),
+  schoolId: z.string().min(1, 'Kurum seçiniz'),
   classId: z.string().min(1, 'Sınıf seçiniz'),
   expireDays: z.number().min(1).max(365),
 });

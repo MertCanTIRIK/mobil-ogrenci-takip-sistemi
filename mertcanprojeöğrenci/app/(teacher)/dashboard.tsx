@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
@@ -28,15 +28,21 @@ export default function TeacherDashboard() {
         getDocs(
           query(
             collection(db, COLLECTIONS.STUDENT_EVALUATIONS),
-            where('teacherId', '==', user.id),
-            orderBy('createdAt', 'desc'),
-            limit(5)
+            where('teacherId', '==', user.id)
           )
         ),
       ]);
       setStudentCount(studentsSnap.size);
       setClassCount(classesSnap.size);
-      setRecentEvals(evalsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation)));
+      const allEvals = evalsSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        })
+        .slice(0, 5);
+      setRecentEvals(allEvals);
     } catch {
       // silent
     } finally {

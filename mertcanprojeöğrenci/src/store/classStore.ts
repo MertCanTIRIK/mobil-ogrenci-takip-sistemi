@@ -8,11 +8,10 @@ import {
   getDocs,
   query,
   where,
-  orderBy,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { Class } from '../types';
+import { Class, ClassType } from '../types';
 import { COLLECTIONS } from '../constants';
 
 interface ClassState {
@@ -20,7 +19,7 @@ interface ClassState {
   loading: boolean;
   error: string | null;
   fetchClasses: (schoolId?: string) => Promise<void>;
-  addClass: (data: { name: string; grade: string; schoolId: string }) => Promise<void>;
+  addClass: (data: { name: string; grade: string; schoolId: string; type: ClassType }) => Promise<void>;
   updateClass: (id: string, data: { name: string; grade: string }) => Promise<void>;
   deleteClass: (id: string) => Promise<void>;
 }
@@ -37,14 +36,19 @@ export const useClassStore = create<ClassState>((set) => ({
       if (schoolId) {
         q = query(
           collection(db, COLLECTIONS.CLASSES),
-          where('schoolId', '==', schoolId),
-          orderBy('createdAt', 'desc')
+          where('schoolId', '==', schoolId)
         );
       } else {
-        q = query(collection(db, COLLECTIONS.CLASSES), orderBy('createdAt', 'desc'));
+        q = query(collection(db, COLLECTIONS.CLASSES));
       }
       const snapshot = await getDocs(q);
-      const classes = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Class));
+      const classes = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as Class))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
       set({ classes, loading: false });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Sınıflar yüklenemedi';
@@ -55,21 +59,28 @@ export const useClassStore = create<ClassState>((set) => ({
   addClass: async (data) => {
     set({ loading: true, error: null });
     try {
-      await addDoc(collection(db, COLLECTIONS.CLASSES), {
+      const docRef = await addDoc(collection(db, COLLECTIONS.CLASSES), {
         ...data,
         createdAt: Timestamp.now(),
       });
-      const q = query(
-        collection(db, COLLECTIONS.CLASSES),
-        where('schoolId', '==', data.schoolId),
-        orderBy('createdAt', 'desc')
-      );
-      const snapshot = await getDocs(q);
-      const classes = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Class));
-      set({ classes, loading: false });
+
+      const newClass: Class = {
+        id: docRef.id,
+        name: data.name,
+        grade: data.grade,
+        schoolId: data.schoolId,
+        type: data.type,
+        createdAt: Timestamp.now(),
+      };
+
+      set((state) => ({
+        classes: [newClass, ...state.classes],
+        loading: false,
+      }));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Sınıf eklenemedi';
       set({ error: message, loading: false });
+      throw error;
     }
   },
 
@@ -84,6 +95,7 @@ export const useClassStore = create<ClassState>((set) => ({
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Sınıf güncellenemedi';
       set({ error: message, loading: false });
+      throw error;
     }
   },
 
@@ -98,6 +110,7 @@ export const useClassStore = create<ClassState>((set) => ({
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Sınıf silinemedi';
       set({ error: message, loading: false });
+      throw error;
     }
   },
 }));

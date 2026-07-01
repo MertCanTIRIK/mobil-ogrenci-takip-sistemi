@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
@@ -25,11 +25,16 @@ export default function StudentDashboard() {
       const examsSnap = await getDocs(
         query(
           collection(db, COLLECTIONS.EXAM_RESULTS),
-          where('studentId', '==', user.id),
-          orderBy('createdAt', 'desc')
+          where('studentId', '==', user.id)
         )
       );
-      const exams = examsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamResult));
+      const exams = examsSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
       setExamCount(exams.length);
       if (exams.length > 0) {
         setLastExam(exams[0]);

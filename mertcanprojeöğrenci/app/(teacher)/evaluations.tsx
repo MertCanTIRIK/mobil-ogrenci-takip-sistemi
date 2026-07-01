@@ -180,7 +180,7 @@ export default function EvaluationsScreen() {
             numberOfLines={4}
           />
 
-          <Button title="Kaydet" onPress={handleSave} loading={loading} style={{ marginTop: 8 }} />
+          <Button title="Kaydet" onPress={handleSave} loading={loading} variant="secondary" style={{ marginTop: 8 }} />
         </ScrollView>
       </Modal>
     </View>

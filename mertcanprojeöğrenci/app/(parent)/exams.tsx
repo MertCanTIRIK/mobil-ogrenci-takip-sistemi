@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
-import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLLECTIONS } from '../../src/constants';
 import { ExamResult } from '../../src/types';
 import { Card, Header, EmptyState, Loading, Badge } from '../../src/components';
-import { formatDate, getEvaluationColor } from '../../src/utils/helpers';
+import { formatDate } from '../../src/utils/helpers';
 import { BarChart } from 'react-native-gifted-charts';
 
 export default function ParentExamsScreen() {
@@ -32,11 +32,17 @@ export default function ParentExamsScreen() {
         const examsSnap = await getDocs(
           query(
             collection(db, COLLECTIONS.EXAM_RESULTS),
-            where('studentId', '==', studentId),
-            orderBy('createdAt', 'desc')
+            where('studentId', '==', studentId)
           )
         );
-        setExams(examsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamResult)));
+        const results = examsSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
+          .sort((a, b) => {
+            const aTime = a.createdAt?.toMillis?.() ?? 0;
+            const bTime = b.createdAt?.toMillis?.() ?? 0;
+            return bTime - aTime;
+          });
+        setExams(results);
       } catch {
         // silent
       } finally {

@@ -5,24 +5,27 @@ import {
   getDocs,
   query,
   where,
-  orderBy,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { ExamResult } from '../types';
+import { ExamResult, ReligiousExamResult } from '../types';
 import { COLLECTIONS } from '../constants';
 
 interface ExamState {
   examResults: ExamResult[];
+  religiousResults: ReligiousExamResult[];
   loading: boolean;
   error: string | null;
   fetchExamResults: (studentId?: string) => Promise<void>;
   fetchExamResultsByClass: (classId: string) => Promise<void>;
   addExamResult: (data: Omit<ExamResult, 'id' | 'createdAt'>) => Promise<void>;
+  fetchReligiousResults: (studentId?: string) => Promise<void>;
+  addReligiousResult: (data: Omit<ReligiousExamResult, 'id' | 'createdAt'>) => Promise<void>;
 }
 
 export const useExamStore = create<ExamState>((set) => ({
   examResults: [],
+  religiousResults: [],
   loading: false,
   error: null,
 
@@ -33,14 +36,19 @@ export const useExamStore = create<ExamState>((set) => ({
       if (studentId) {
         q = query(
           collection(db, COLLECTIONS.EXAM_RESULTS),
-          where('studentId', '==', studentId),
-          orderBy('createdAt', 'desc')
+          where('studentId', '==', studentId)
         );
       } else {
-        q = query(collection(db, COLLECTIONS.EXAM_RESULTS), orderBy('createdAt', 'desc'));
+        q = query(collection(db, COLLECTIONS.EXAM_RESULTS));
       }
       const snapshot = await getDocs(q);
-      const examResults = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as ExamResult));
+      const examResults = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
       set({ examResults, loading: false });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Sonuçlar yüklenemedi';
@@ -67,12 +75,17 @@ export const useExamStore = create<ExamState>((set) => ({
       for (const sid of studentIds) {
         const q = query(
           collection(db, COLLECTIONS.EXAM_RESULTS),
-          where('studentId', '==', sid),
-          orderBy('createdAt', 'desc')
+          where('studentId', '==', sid)
         );
         const snap = await getDocs(q);
         snap.docs.forEach((d) => allResults.push({ id: d.id, ...d.data() } as ExamResult));
       }
+
+      allResults.sort((a, b) => {
+        const aTime = a.createdAt?.toMillis?.() ?? 0;
+        const bTime = b.createdAt?.toMillis?.() ?? 0;
+        return bTime - aTime;
+      });
 
       set({ examResults: allResults, loading: false });
     } catch (error: unknown) {
@@ -84,20 +97,74 @@ export const useExamStore = create<ExamState>((set) => ({
   addExamResult: async (data) => {
     set({ loading: true, error: null });
     try {
-      await addDoc(collection(db, COLLECTIONS.EXAM_RESULTS), {
+      const docRef = await addDoc(collection(db, COLLECTIONS.EXAM_RESULTS), {
         ...data,
         createdAt: Timestamp.now(),
       });
-      const q = query(
-        collection(db, COLLECTIONS.EXAM_RESULTS),
-        where('studentId', '==', data.studentId),
-        orderBy('createdAt', 'desc')
-      );
-      const snapshot = await getDocs(q);
-      const examResults = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as ExamResult));
-      set({ examResults, loading: false });
+
+      const newResult: ExamResult = {
+        ...data,
+        id: docRef.id,
+        createdAt: Timestamp.now(),
+      };
+
+      set((state) => ({
+        examResults: [newResult, ...state.examResults],
+        loading: false,
+      }));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Sonuç eklenemedi';
+      set({ error: message, loading: false });
+    }
+  },
+
+  fetchReligiousResults: async (studentId) => {
+    set({ loading: true, error: null });
+    try {
+      let q;
+      if (studentId) {
+        q = query(
+          collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS),
+          where('studentId', '==', studentId)
+        );
+      } else {
+        q = query(collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS));
+      }
+      const snapshot = await getDocs(q);
+      const religiousResults = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as ReligiousExamResult))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
+      set({ religiousResults, loading: false });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Dini ders sonuçları yüklenemedi';
+      set({ error: message, loading: false });
+    }
+  },
+
+  addReligiousResult: async (data) => {
+    set({ loading: true, error: null });
+    try {
+      const docRef = await addDoc(collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS), {
+        ...data,
+        createdAt: Timestamp.now(),
+      });
+
+      const newResult: ReligiousExamResult = {
+        ...data,
+        id: docRef.id,
+        createdAt: Timestamp.now(),
+      };
+
+      set((state) => ({
+        religiousResults: [newResult, ...state.religiousResults],
+        loading: false,
+      }));
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Dini ders sonucu eklenemedi';
       set({ error: message, loading: false });
     }
   },

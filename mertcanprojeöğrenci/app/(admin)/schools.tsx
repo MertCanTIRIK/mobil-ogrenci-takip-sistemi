@@ -37,7 +37,7 @@ export default function SchoolsScreen() {
 
   const handleSave = async () => {
     if (!schoolName.trim()) {
-      Alert.alert('Hata', 'Okul adı giriniz');
+      Alert.alert('Hata', 'Kurum adı giriniz');
       return;
     }
     if (editingSchool) {
@@ -51,7 +51,7 @@ export default function SchoolsScreen() {
   };
 
   const handleDelete = (school: School) => {
-    Alert.alert('Okul Sil', `"${school.name}" okulunu silmek istediğinize emin misiniz?`, [
+    Alert.alert('Kurum Sil', `"${school.name}" kurumunu silmek istediğinize emin misiniz?`, [
       { text: 'İptal', style: 'cancel' },
       {
         text: 'Sil',
@@ -93,8 +93,8 @@ export default function SchoolsScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
-        title="Okullar"
-        subtitle={`${schools.length} okul`}
+        title="Kurumlar"
+        subtitle={`${schools.length} kurum`}
         rightAction={
           <Button
             title="+ Ekle"
@@ -110,16 +110,16 @@ export default function SchoolsScreen() {
       />
 
       <View style={styles.content}>
-        <SearchBar value={search} onChangeText={setSearch} placeholder="Okul ara..." />
+        <SearchBar value={search} onChangeText={setSearch} placeholder="Kurum ara..." />
 
         {loading ? (
           <Loading />
         ) : filteredSchools.length === 0 ? (
           <EmptyState
-            icon="🏫"
-            title="Okul Bulunamadı"
-            description="Henüz okul eklenmemiş veya aramanızla eşleşen sonuç yok."
-            actionLabel="Okul Ekle"
+            icon="🏠"
+            title="Kurum Bulunamadı"
+            description="Henüz kurum eklenmemiş veya aramanızla eşleşen sonuç yok."
+            actionLabel="Kurum Ekle"
             onAction={() => setModalVisible(true)}
           />
         ) : (
@@ -135,16 +135,16 @@ export default function SchoolsScreen() {
       <Modal
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
-        title={editingSchool ? 'Okul Düzenle' : 'Yeni Okul'}
+        title={editingSchool ? 'Kurum Düzenle' : 'Yeni Kurum'}
       >
         <Input
-          label="Okul Adı"
-          placeholder="Okul adını giriniz"
+          label="Kurum Adı"
+          placeholder="Kurum adını giriniz"
           value={schoolName}
           onChangeText={setSchoolName}
           autoCapitalize="words"
         />
-        <Button title="Kaydet" onPress={handleSave} loading={loading} style={{ marginTop: 8 }} />
+        <Button title="Kaydet" onPress={handleSave} loading={loading} variant="secondary" style={{ marginTop: 8 }} />
       </Modal>
     </View>
   );

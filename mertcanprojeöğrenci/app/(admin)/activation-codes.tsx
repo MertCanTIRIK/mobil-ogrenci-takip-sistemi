@@ -5,7 +5,6 @@ import {
   addDoc,
   getDocs,
   query,
-  orderBy,
   Timestamp,
 } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
@@ -25,9 +24,16 @@ export default function ActivationCodesScreen() {
 
   const fetchCodes = async () => {
     try {
-      const q = query(collection(db, COLLECTIONS.ACTIVATION_CODES), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, COLLECTIONS.ACTIVATION_CODES));
       const snap = await getDocs(q);
-      setCodes(snap.docs.map((d) => ({ id: d.id, ...d.data() } as ActivationCode)));
+      const allCodes = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as ActivationCode))
+        .sort((a, b) => {
+          const aTime = a.createdAt?.toMillis?.() ?? 0;
+          const bTime = b.createdAt?.toMillis?.() ?? 0;
+          return bTime - aTime;
+        });
+      setCodes(allCodes);
     } catch {
       // silent
     } finally {
@@ -70,6 +76,7 @@ export default function ActivationCodesScreen() {
     switch (role) {
       case 'student': return <Badge label="Öğrenci" variant="info" />;
       case 'teacher': return <Badge label="Öğretmen" variant="success" />;
+      case 'hoca': return <Badge label="Hoca" variant="success" />;
       case 'parent': return <Badge label="Veli" variant="warning" />;
       default: return null;
     }
@@ -119,7 +126,7 @@ export default function ActivationCodesScreen() {
 
       <Modal visible={modalVisible} onClose={() => setModalVisible(false)} title="Kod Oluştur">
         <Text style={[styles.label, { color: colors.text }]}>Rol Seçin</Text>
-        {(['student', 'teacher', 'parent'] as const).map((role) => (
+        {(['student', 'teacher', 'hoca', 'parent'] as const).map((role) => (
           <Card
             key={role}
             onPress={() => setSelectedRole(role)}
@@ -129,11 +136,11 @@ export default function ActivationCodesScreen() {
             ]}
           >
             <Text style={[styles.roleText, { color: colors.text }]}>
-              {role === 'student' ? '👨‍🎓 Öğrenci' : role === 'teacher' ? '👩‍🏫 Öğretmen' : '👨‍👩‍👧 Veli'}
+              {role === 'student' ? '👨‍🎓 Öğrenci' : role === 'teacher' ? '👩‍🏫 Öğretmen' : role === 'hoca' ? '🕌 Hoca' : '👨‍👩‍👧 Veli'}
             </Text>
           </Card>
         ))}
-        <Button title="Kod Oluştur" onPress={handleGenerate} style={{ marginTop: 8 }} />
+        <Button title="Kod Oluştur" onPress={handleGenerate} variant="secondary" style={{ marginTop: 8 }} />
       </Modal>
     </View>
   );

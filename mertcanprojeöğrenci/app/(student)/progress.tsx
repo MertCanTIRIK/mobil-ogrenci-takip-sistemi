@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
@@ -22,11 +22,17 @@ export default function StudentProgressScreen() {
       try {
         const q = query(
           collection(db, COLLECTIONS.EXAM_RESULTS),
-          where('studentId', '==', user.id),
-          orderBy('createdAt', 'asc')
+          where('studentId', '==', user.id)
         );
         const snap = await getDocs(q);
-        setExams(snap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamResult)));
+        const results = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
+          .sort((a, b) => {
+            const aTime = a.createdAt?.toMillis?.() ?? 0;
+            const bTime = b.createdAt?.toMillis?.() ?? 0;
+            return aTime - bTime;
+          });
+        setExams(results);
       } catch {
         // silent
       } finally {

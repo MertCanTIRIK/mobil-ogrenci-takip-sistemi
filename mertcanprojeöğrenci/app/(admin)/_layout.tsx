@@ -29,8 +29,8 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="schools"
         options={{
-          title: 'Okullar',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🏫</Text>,
+          title: 'Kurumlar',
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🏠</Text>,
         }}
       />
       <Tabs.Screen
@@ -43,7 +43,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="teachers"
         options={{
-          title: 'Öğretmenler',
+          title: 'Hocalar',
           tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👩‍🏫</Text>,
         }}
       />
@@ -55,6 +55,7 @@ export default function AdminLayout() {
         }}
       />
       <Tabs.Screen name="classes" options={{ href: null }} />
+      <Tabs.Screen name="class-detail" options={{ href: null }} />
       <Tabs.Screen name="parents" options={{ href: null }} />
       <Tabs.Screen name="reports" options={{ href: null }} />
       <Tabs.Screen name="activation-codes" options={{ href: null }} />

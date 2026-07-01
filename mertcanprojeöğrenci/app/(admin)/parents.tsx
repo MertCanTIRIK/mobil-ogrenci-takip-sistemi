@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
-import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { COLLECTIONS } from '../../src/constants';
@@ -19,11 +19,17 @@ export default function ParentsScreen() {
       try {
         const q = query(
           collection(db, COLLECTIONS.USERS),
-          where('role', '==', 'parent'),
-          orderBy('createdAt', 'desc')
+          where('role', '==', 'parent')
         );
         const snap = await getDocs(q);
-        setParents(snap.docs.map((d) => ({ id: d.id, ...d.data() } as User)));
+        const allParents = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as User))
+          .sort((a, b) => {
+            const aTime = a.createdAt?.toMillis?.() ?? 0;
+            const bTime = b.createdAt?.toMillis?.() ?? 0;
+            return bTime - aTime;
+          });
+        setParents(allParents);
       } catch {
         // silent
       } finally {
