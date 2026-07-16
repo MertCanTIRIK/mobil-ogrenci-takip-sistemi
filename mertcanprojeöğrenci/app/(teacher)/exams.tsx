@@ -5,10 +5,11 @@ import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { useExamStore } from '../../src/store/examStore';
-import { COLLECTIONS } from '../../src/constants';
+import { COLLECTIONS, BRANSLAR } from '../../src/constants';
 import { Student, User } from '../../src/types';
-import { Card, Button, Input, Modal, Header, EmptyState, Loading } from '../../src/components';
+import { Card, Button, Input, Modal, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { calculateTotalNet } from '../../src/utils/helpers';
+import { useRouter } from 'expo-router';
 
 interface StudentOption {
   id: string;
@@ -18,6 +19,7 @@ interface StudentOption {
 export default function ExamsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const { examResults, loading, fetchExamResults, addExamResult } = useExamStore();
   const [modalVisible, setModalVisible] = useState(false);
@@ -30,8 +32,13 @@ export default function ExamsScreen() {
   const [sosyal, setSosyal] = useState('');
   const [ingilizce, setIngilizce] = useState('');
 
+  const bransLabel = BRANSLAR.find((b) => b.value === user?.brans)?.label || '';
+
   useEffect(() => {
-    fetchExamResults();
+    if (user?.id) {
+      // Sadece kendi girdiği sınav sonuçlarını getir
+      fetchExamResults(undefined, user.id);
+    }
     fetchStudents();
   }, []);
 
@@ -101,6 +108,8 @@ export default function ExamsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
         title="Sınav Sonuçları"
+        subtitle={bransLabel ? `Branş: ${bransLabel}` : undefined}
+        onBack={() => router.back()}
         rightAction={
           <Button title="+ Ekle" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
         }
@@ -110,7 +119,7 @@ export default function ExamsScreen() {
         {loading ? (
           <Loading />
         ) : examResults.length === 0 ? (
-          <EmptyState icon="📝" title="Sonuç Yok" description="Henüz sınav sonucu girilmemiş." />
+          <EmptyState icon="📝" title="Sonuç Yok" description="Henüz sınav sonucu girmediniz." />
         ) : (
           <FlatList
             data={examResults}

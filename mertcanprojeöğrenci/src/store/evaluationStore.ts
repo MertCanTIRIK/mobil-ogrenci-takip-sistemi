@@ -16,8 +16,8 @@ interface EvaluationState {
   classEvaluations: ClassEvaluation[];
   loading: boolean;
   error: string | null;
-  fetchStudentEvaluations: (studentId: string) => Promise<void>;
-  fetchClassEvaluations: (classId: string) => Promise<void>;
+  fetchStudentEvaluations: (studentId: string, teacherId?: string) => Promise<void>;
+  fetchClassEvaluations: (classId: string, teacherId?: string) => Promise<void>;
   addStudentEvaluation: (data: Omit<StudentEvaluation, 'id' | 'createdAt'>) => Promise<void>;
   addClassEvaluation: (data: Omit<ClassEvaluation, 'id' | 'createdAt'>) => Promise<void>;
 }
@@ -28,7 +28,7 @@ export const useEvaluationStore = create<EvaluationState>((set) => ({
   loading: false,
   error: null,
 
-  fetchStudentEvaluations: async (studentId) => {
+  fetchStudentEvaluations: async (studentId, teacherId) => {
     set({ loading: true, error: null });
     try {
       const q = query(
@@ -36,13 +36,17 @@ export const useEvaluationStore = create<EvaluationState>((set) => ({
         where('studentId', '==', studentId)
       );
       const snapshot = await getDocs(q);
-      const evals = snapshot.docs
+      let evals = snapshot.docs
         .map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation))
         .sort((a, b) => {
           const aTime = a.createdAt?.toMillis?.() ?? 0;
           const bTime = b.createdAt?.toMillis?.() ?? 0;
           return bTime - aTime;
         });
+      // Eğer teacherId verilmişse sadece o öğretmenin girdiği değerlendirmeleri göster
+      if (teacherId) {
+        evals = evals.filter((e) => e.teacherId === teacherId);
+      }
       set({ studentEvaluations: evals, loading: false });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Değerlendirmeler yüklenemedi';
@@ -50,7 +54,7 @@ export const useEvaluationStore = create<EvaluationState>((set) => ({
     }
   },
 
-  fetchClassEvaluations: async (classId) => {
+  fetchClassEvaluations: async (classId, teacherId) => {
     set({ loading: true, error: null });
     try {
       const q = query(
@@ -58,13 +62,17 @@ export const useEvaluationStore = create<EvaluationState>((set) => ({
         where('classId', '==', classId)
       );
       const snapshot = await getDocs(q);
-      const evals = snapshot.docs
+      let evals = snapshot.docs
         .map((d) => ({ id: d.id, ...d.data() } as ClassEvaluation))
         .sort((a, b) => {
           const aTime = a.createdAt?.toMillis?.() ?? 0;
           const bTime = b.createdAt?.toMillis?.() ?? 0;
           return bTime - aTime;
         });
+      // Eğer teacherId verilmişse sadece o öğretmenin girdiği değerlendirmeleri göster
+      if (teacherId) {
+        evals = evals.filter((e) => e.teacherId === teacherId);
+      }
       set({ classEvaluations: evals, loading: false });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Değerlendirmeler yüklenemedi';

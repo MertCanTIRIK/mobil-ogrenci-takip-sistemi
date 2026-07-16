@@ -1,33 +1,56 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs, query, where, doc, getDoc } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
-import { COLLECTIONS } from '../../src/constants';
-import { ReligiousExamResult } from '../../src/types';
-import { StatCard, Card, Loading } from '../../src/components';
+import { COLLECTIONS, SEVIYELER } from '../../src/constants';
+import { ReligiousExamResult, Class } from '../../src/types';
+import { StatCard, Card, Loading, Badge } from '../../src/components';
 
 export default function HocaDashboard() {
   const { theme } = useTheme();
   const { colors } = theme;
   const user = useAuthStore((s) => s.user);
   const [studentCount, setStudentCount] = useState(0);
-  const [classCount, setClassCount] = useState(0);
+  const [className, setClassName] = useState('');
   const [recentResults, setRecentResults] = useState<ReligiousExamResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const seviyeLabel = SEVIYELER.find((s) => s.value === user?.seviye)?.label || '';
+
   const fetchData = useCallback(async () => {
     if (!user) return;
     try {
-      const [studentsSnap, classesSnap, resultsSnap] = await Promise.all([
-        getDocs(query(collection(db, COLLECTIONS.STUDENTS), where('schoolId', '==', user.schoolId))),
-        getDocs(query(collection(db, COLLECTIONS.CLASSES), where('schoolId', '==', user.schoolId))),
-        getDocs(query(collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS), where('hocaId', '==', user.id))),
+      // Kendi sınıfının bilgilerini getir
+      const classPromise = user.classId
+        ? getDoc(doc(db, COLLECTIONS.CLASSES, user.classId))
+        : null;
+
+      // Kendi sınıfındaki öğrencileri getir
+      const studentsPromise = user.classId
+        ? getDocs(query(collection(db, COLLECTIONS.STUDENTS), where('classId', '==', user.classId)))
+        : null;
+
+      // Kendi girdiği dini ders sonuçlarını getir
+      const resultsPromise = getDocs(
+        query(collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS), where('hocaId', '==', user.id))
+      );
+
+      const [classDoc, studentsSnap, resultsSnap] = await Promise.all([
+        classPromise,
+        studentsPromise,
+        resultsPromise,
       ]);
-      setStudentCount(studentsSnap.size);
-      setClassCount(classesSnap.size);
+
+      if (classDoc?.exists()) {
+        const classData = classDoc.data() as Class;
+        setClassName(classData.name);
+      }
+
+      setStudentCount(studentsSnap?.size ?? 0);
+
       const results = resultsSnap.docs
         .map((d) => ({ id: d.id, ...d.data() } as ReligiousExamResult))
         .sort((a, b) => {
@@ -59,19 +82,23 @@ export default function HocaDashboard() {
       <View style={styles.header}>
         <Text style={[styles.greeting, { color: colors.textSecondary }]}>Merhaba</Text>
         <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
+        <View style={styles.badgeRow}>
+          {seviyeLabel ? <Badge label={`🕌 ${seviyeLabel}`} variant="warning" /> : null}
+          {className ? <Badge label={`📚 ${className}`} variant="info" /> : null}
+        </View>
       </View>
 
       <View style={styles.statsRow}>
-        <StatCard title="Öğrenci" value={studentCount} icon="👨‍🎓" color="#2563EB" />
-        <StatCard title="Sınıf" value={classCount} icon="🕌" color="#16A34A" />
+        <StatCard title="Öğrencim" value={studentCount} icon="👨‍🎓" color="#2563EB" />
+        <StatCard title="Sınıfım" value={className ? 1 : 0} icon="🕌" color="#16A34A" />
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Son Dini Ders Sonuçları</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Son Dini Ders Sonuçlarım</Text>
         {recentResults.length === 0 ? (
           <Card>
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              Henüz dini ders sonucu girilmemiş
+              Henüz dini ders sonucu girmediniz
             </Text>
           </Card>
         ) : (
@@ -99,6 +126,7 @@ const styles = StyleSheet.create({
   header: { padding: 20, paddingBottom: 8 },
   greeting: { fontSize: 14 },
   name: { fontSize: 24, fontWeight: '800', marginTop: 4 },
+  badgeRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
   statsRow: { flexDirection: 'row', paddingHorizontal: 12 },
   section: { padding: 16 },
   sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },

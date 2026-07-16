@@ -9,6 +9,7 @@ import { COLLECTIONS, EVALUATION_LEVELS } from '../../src/constants';
 import { Student, User } from '../../src/types';
 import { Card, Button, Input, Modal, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { getEvaluationColor, formatDate } from '../../src/utils/helpers';
+import { useRouter } from 'expo-router';
 
 interface StudentOption {
   id: string;
@@ -18,6 +19,7 @@ interface StudentOption {
 export default function EvaluationsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const { studentEvaluations, loading, fetchStudentEvaluations, addStudentEvaluation } =
     useEvaluationStore();
@@ -27,15 +29,10 @@ export default function EvaluationsScreen() {
   const [score, setScore] = useState('');
   const [level, setLevel] = useState('');
   const [comment, setComment] = useState('');
-  const [allEvals, setAllEvals] = useState(studentEvaluations);
 
   useEffect(() => {
     fetchStudents();
   }, []);
-
-  useEffect(() => {
-    setAllEvals(studentEvaluations);
-  }, [studentEvaluations]);
 
   const fetchStudents = async () => {
     if (!user) return;
@@ -59,10 +56,19 @@ export default function EvaluationsScreen() {
       setStudents(list);
       if (list.length > 0) {
         setSelectedStudent(list[0].id);
-        fetchStudentEvaluations(list[0].id);
+        // Sadece kendi değerlendirmelerini getir (teacherId filtresi)
+        fetchStudentEvaluations(list[0].id, user.id);
       }
     } catch {
       // silent
+    }
+  };
+
+  const handleStudentSelect = (studentId: string) => {
+    setSelectedStudent(studentId);
+    if (user?.id) {
+      // Sadece kendi değerlendirmelerini getir
+      fetchStudentEvaluations(studentId, user.id);
     }
   };
 
@@ -89,6 +95,7 @@ export default function EvaluationsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
         title="Değerlendirmeler"
+        onBack={() => router.back()}
         rightAction={
           <Button title="+ Ekle" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
         }
@@ -99,10 +106,7 @@ export default function EvaluationsScreen() {
           {students.map((s) => (
             <Card
               key={s.id}
-              onPress={() => {
-                setSelectedStudent(s.id);
-                fetchStudentEvaluations(s.id);
-              }}
+              onPress={() => handleStudentSelect(s.id)}
               style={[
                 styles.filterChip,
                 selectedStudent === s.id && { borderColor: colors.secondary, borderWidth: 2 },
@@ -116,7 +120,7 @@ export default function EvaluationsScreen() {
         {loading ? (
           <Loading />
         ) : studentEvaluations.length === 0 ? (
-          <EmptyState icon="⭐" title="Değerlendirme Yok" description="Bu öğrenci için değerlendirme yapılmamış." />
+          <EmptyState icon="⭐" title="Değerlendirme Yok" description="Bu öğrenci için değerlendirme yapmadınız." />
         ) : (
           <FlatList
             data={studentEvaluations}

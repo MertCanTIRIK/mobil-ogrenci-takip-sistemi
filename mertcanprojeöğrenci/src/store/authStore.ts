@@ -143,6 +143,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         email,
         phone,
         profilePhoto: '',
+        ...(codeData.brans ? { brans: codeData.brans } : {}),
+        ...(codeData.seviye ? { seviye: codeData.seviye } : {}),
         createdAt: Timestamp.now(),
       };
 

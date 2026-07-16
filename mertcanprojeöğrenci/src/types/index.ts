@@ -28,6 +28,8 @@ export interface User {
   email: string;
   phone: string;
   profilePhoto: string;
+  brans?: string;    // Öğretmen branşı (Matematik, Türkçe vb.)
+  seviye?: string;   // Hoca seviyesi (1, 2, 3...)
   createdAt: Timestamp;
 }
 
@@ -125,6 +127,8 @@ export interface ActivationCode {
   role: UserRole;
   schoolId: string;
   classId: string;
+  brans?: string;
+  seviye?: string;
   used: boolean;
   expireDate: Timestamp;
   createdAt: Timestamp;

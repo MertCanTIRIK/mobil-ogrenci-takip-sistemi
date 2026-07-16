@@ -16,10 +16,10 @@ interface ExamState {
   religiousResults: ReligiousExamResult[];
   loading: boolean;
   error: string | null;
-  fetchExamResults: (studentId?: string) => Promise<void>;
+  fetchExamResults: (studentId?: string, teacherId?: string) => Promise<void>;
   fetchExamResultsByClass: (classId: string) => Promise<void>;
   addExamResult: (data: Omit<ExamResult, 'id' | 'createdAt'>) => Promise<void>;
-  fetchReligiousResults: (studentId?: string) => Promise<void>;
+  fetchReligiousResults: (studentId?: string, hocaId?: string) => Promise<void>;
   addReligiousResult: (data: Omit<ReligiousExamResult, 'id' | 'createdAt'>) => Promise<void>;
 }
 
@@ -29,7 +29,7 @@ export const useExamStore = create<ExamState>((set) => ({
   loading: false,
   error: null,
 
-  fetchExamResults: async (studentId) => {
+  fetchExamResults: async (studentId, teacherId) => {
     set({ loading: true, error: null });
     try {
       let q;
@@ -37,6 +37,11 @@ export const useExamStore = create<ExamState>((set) => ({
         q = query(
           collection(db, COLLECTIONS.EXAM_RESULTS),
           where('studentId', '==', studentId)
+        );
+      } else if (teacherId) {
+        q = query(
+          collection(db, COLLECTIONS.EXAM_RESULTS),
+          where('teacherId', '==', teacherId)
         );
       } else {
         q = query(collection(db, COLLECTIONS.EXAM_RESULTS));
@@ -118,7 +123,7 @@ export const useExamStore = create<ExamState>((set) => ({
     }
   },
 
-  fetchReligiousResults: async (studentId) => {
+  fetchReligiousResults: async (studentId, hocaId) => {
     set({ loading: true, error: null });
     try {
       let q;
@@ -126,6 +131,11 @@ export const useExamStore = create<ExamState>((set) => ({
         q = query(
           collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS),
           where('studentId', '==', studentId)
+        );
+      } else if (hocaId) {
+        q = query(
+          collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS),
+          where('hocaId', '==', hocaId)
         );
       } else {
         q = query(collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS));

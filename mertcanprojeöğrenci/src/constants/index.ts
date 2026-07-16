@@ -34,6 +34,22 @@ export const CLASS_TYPES = [
   { value: 'religious', label: 'Dini Ders Sınıfı', icon: '🕌' },
 ] as const;
 
+export const BRANSLAR = [
+  { value: 'turkce', label: 'Türkçe' },
+  { value: 'matematik', label: 'Matematik' },
+  { value: 'fen', label: 'Fen Bilimleri' },
+  { value: 'sosyal', label: 'Sosyal Bilgiler' },
+  { value: 'ingilizce', label: 'İngilizce' },
+] as const;
+
+export const SEVIYELER = [
+  { value: '1', label: 'Seviye 1' },
+  { value: '2', label: 'Seviye 2' },
+  { value: '3', label: 'Seviye 3' },
+  { value: '4', label: 'Seviye 4' },
+  { value: '5', label: 'Seviye 5' },
+] as const;
+
 export const EXAM_SUBJECTS = [
   { key: 'turkce', label: 'Türkçe' },
   { key: 'matematik', label: 'Matematik' },

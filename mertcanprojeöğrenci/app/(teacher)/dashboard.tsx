@@ -4,27 +4,29 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
-import { COLLECTIONS } from '../../src/constants';
-import { StudentEvaluation } from '../../src/types';
-import { StatCard, Card, Loading } from '../../src/components';
+import { COLLECTIONS, BRANSLAR } from '../../src/constants';
+import { StudentEvaluation, ExamResult } from '../../src/types';
+import { StatCard, Card, Loading, Badge } from '../../src/components';
 import { formatDate } from '../../src/utils/helpers';
 
 export default function TeacherDashboard() {
   const { theme } = useTheme();
   const { colors } = theme;
   const user = useAuthStore((s) => s.user);
-  const [studentCount, setStudentCount] = useState(0);
-  const [classCount, setClassCount] = useState(0);
+  const [examCount, setExamCount] = useState(0);
+  const [evalCount, setEvalCount] = useState(0);
   const [recentEvals, setRecentEvals] = useState<StudentEvaluation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const bransLabel = BRANSLAR.find((b) => b.value === user?.brans)?.label || '';
+
   const fetchData = useCallback(async () => {
     if (!user) return;
     try {
-      const [studentsSnap, classesSnap, evalsSnap] = await Promise.all([
-        getDocs(query(collection(db, COLLECTIONS.STUDENTS), where('schoolId', '==', user.schoolId))),
-        getDocs(query(collection(db, COLLECTIONS.CLASSES), where('schoolId', '==', user.schoolId))),
+      // Sadece kendi girdiği sınav sonuçlarını ve değerlendirmelerini getir
+      const [examsSnap, evalsSnap] = await Promise.all([
+        getDocs(query(collection(db, COLLECTIONS.EXAM_RESULTS), where('teacherId', '==', user.id))),
         getDocs(
           query(
             collection(db, COLLECTIONS.STUDENT_EVALUATIONS),
@@ -32,8 +34,8 @@ export default function TeacherDashboard() {
           )
         ),
       ]);
-      setStudentCount(studentsSnap.size);
-      setClassCount(classesSnap.size);
+      setExamCount(examsSnap.size);
+      setEvalCount(evalsSnap.size);
       const allEvals = evalsSnap.docs
         .map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation))
         .sort((a, b) => {
@@ -65,19 +67,24 @@ export default function TeacherDashboard() {
       <View style={styles.header}>
         <Text style={[styles.greeting, { color: colors.textSecondary }]}>Merhaba</Text>
         <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
+        {bransLabel ? (
+          <View style={styles.bransRow}>
+            <Badge label={`📚 ${bransLabel}`} variant="info" />
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.statsRow}>
-        <StatCard title="Öğrenci" value={studentCount} icon="👨‍🎓" color="#2563EB" />
-        <StatCard title="Sınıf" value={classCount} icon="📚" color="#16A34A" />
+        <StatCard title="Sınav Girişi" value={examCount} icon="📝" color="#2563EB" />
+        <StatCard title="Değerlendirme" value={evalCount} icon="⭐" color="#16A34A" />
       </View>
 
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Son Değerlendirmeler</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Son Değerlendirmelerim</Text>
         {recentEvals.length === 0 ? (
           <Card>
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              Henüz değerlendirme yapılmamış
+              Henüz değerlendirme yapmadınız
             </Text>
           </Card>
         ) : (
@@ -109,6 +116,7 @@ const styles = StyleSheet.create({
   header: { padding: 20, paddingBottom: 8 },
   greeting: { fontSize: 14 },
   name: { fontSize: 24, fontWeight: '800', marginTop: 4 },
+  bransRow: { marginTop: 8, flexDirection: 'row' },
   statsRow: { flexDirection: 'row', paddingHorizontal: 12 },
   section: { padding: 16 },
   sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },

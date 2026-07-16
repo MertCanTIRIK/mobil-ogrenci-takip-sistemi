@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Alert, ScrollView, TouchableOpacity } from 'react-native';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs, query, where, doc, getDoc } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
@@ -8,6 +8,7 @@ import { useAttendanceStore } from '../../src/store/attendanceStore';
 import { COLLECTIONS, ATTENDANCE_STATUSES } from '../../src/constants';
 import { Class, Student, User, AttendanceStatus } from '../../src/types';
 import { Card, Header, EmptyState, Loading } from '../../src/components';
+import { useRouter } from 'expo-router';
 
 interface StudentWithName {
   id: string;
@@ -17,10 +18,10 @@ interface StudentWithName {
 export default function HocaAttendanceScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const { records, loading, fetchAttendance, saveAttendance } = useAttendanceStore();
-  const [classes, setClasses] = useState<Class[]>([]);
-  const [selectedClass, setSelectedClass] = useState<string>('');
+  const [className, setClassName] = useState('');
   const [students, setStudents] = useState<StudentWithName[]>([]);
   const [todayStr] = useState(() => {
     const d = new Date();
@@ -28,26 +29,22 @@ export default function HocaAttendanceScreen() {
   });
 
   useEffect(() => {
-    fetchClasses();
+    loadOwnClass();
   }, []);
 
-  const fetchClasses = async () => {
-    if (!user) return;
+  const loadOwnClass = async () => {
+    if (!user?.classId) return;
     try {
-      const q = query(
-        collection(db, COLLECTIONS.CLASSES),
-        where('schoolId', '==', user.schoolId)
-      );
-      const snap = await getDocs(q);
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as Class))
-        .filter((c) => c.type === 'religious');
-      setClasses(list);
-      if (list.length > 0) {
-        setSelectedClass(list[0].id);
-        loadClassStudents(list[0].id);
-        fetchAttendance(list[0].id, todayStr);
+      // Kendi sınıf bilgisini getir
+      const classDoc = await getDoc(doc(db, COLLECTIONS.CLASSES, user.classId));
+      if (classDoc.exists()) {
+        const classData = classDoc.data() as Class;
+        setClassName(classData.name);
       }
+
+      // Kendi sınıfındaki öğrencileri getir
+      loadClassStudents(user.classId);
+      fetchAttendance(user.classId, todayStr);
     } catch {
       // silent
     }
@@ -77,16 +74,10 @@ export default function HocaAttendanceScreen() {
     }
   };
 
-  const handleClassSelect = (classId: string) => {
-    setSelectedClass(classId);
-    loadClassStudents(classId);
-    fetchAttendance(classId, todayStr);
-  };
-
   const handleAttendance = async (studentId: string, status: AttendanceStatus) => {
-    if (!user) return;
+    if (!user?.classId) return;
     try {
-      await saveAttendance(selectedClass, todayStr, studentId, status, user.id);
+      await saveAttendance(user.classId, todayStr, studentId, status, user.id);
     } catch {
       Alert.alert('Hata', 'Yoklama kaydedilemedi');
     }
@@ -99,28 +90,17 @@ export default function HocaAttendanceScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Yoklama" subtitle={todayStr} />
+      <Header
+        title="Yoklama"
+        subtitle={className ? `🕌 ${className} - ${todayStr}` : todayStr}
+        onBack={() => router.back()}
+      />
 
       <View style={styles.content}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.classFilter}>
-          {classes.map((c) => (
-            <Card
-              key={c.id}
-              onPress={() => handleClassSelect(c.id)}
-              style={[
-                styles.classChip,
-                selectedClass === c.id && { borderColor: colors.secondary, borderWidth: 2 },
-              ]}
-            >
-              <Text style={{ color: colors.text, fontSize: 13 }}>🕌 {c.name}</Text>
-            </Card>
-          ))}
-        </ScrollView>
-
         {loading ? (
           <Loading />
         ) : students.length === 0 ? (
-          <EmptyState icon="📋" title="Öğrenci Yok" description="Bu sınıfta öğrenci bulunmuyor." />
+          <EmptyState icon="📋" title="Öğrenci Yok" description="Sınıfınızda öğrenci bulunmuyor." />
         ) : (
           <FlatList
             data={students}
@@ -165,8 +145,6 @@ export default function HocaAttendanceScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { flex: 1, padding: 16 },
-  classFilter: { marginBottom: 12, maxHeight: 50 },
-  classChip: { paddingHorizontal: 14, paddingVertical: 8, marginRight: 8, marginBottom: 0 },
   studentName: { fontSize: 16, fontWeight: '600', marginBottom: 8 },
   statusRow: { flexDirection: 'row', gap: 6 },
   statusBtn: {

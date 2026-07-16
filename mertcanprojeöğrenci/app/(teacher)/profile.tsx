@@ -3,13 +3,16 @@ import { View, Text, StyleSheet, ScrollView, Alert, Switch } from 'react-native'
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
-import { Card, Header, Avatar, Button } from '../../src/components';
+import { BRANSLAR } from '../../src/constants';
+import { Card, Header, Avatar, Button, Badge } from '../../src/components';
 
 export default function TeacherProfileScreen() {
   const { theme, isDark, toggleTheme } = useTheme();
   const { colors } = theme;
   const router = useRouter();
   const { user, logout } = useAuthStore();
+
+  const bransLabel = BRANSLAR.find((b) => b.value === user?.brans)?.label || '';
 
   const handleLogout = () => {
     Alert.alert('Çıkış', 'Çıkış yapmak istediğinize emin misiniz?', [
@@ -35,6 +38,11 @@ export default function TeacherProfileScreen() {
             <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
             <Text style={[styles.email, { color: colors.textSecondary }]}>{user?.email}</Text>
             <Text style={[styles.role, { color: colors.secondary }]}>Öğretmen</Text>
+            {bransLabel ? (
+              <View style={styles.bransRow}>
+                <Badge label={`📚 ${bransLabel}`} variant="info" />
+              </View>
+            ) : null}
           </View>
         </Card>
 
@@ -44,6 +52,15 @@ export default function TeacherProfileScreen() {
             <Text style={[styles.infoValue, { color: colors.text }]}>{user?.phone || '-'}</Text>
           </View>
         </Card>
+
+        {bransLabel ? (
+          <Card>
+            <View style={styles.infoRow}>
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Branş</Text>
+              <Text style={[styles.infoValue, { color: colors.text }]}>{bransLabel}</Text>
+            </View>
+          </Card>
+        ) : null}
 
         <Card>
           <View style={styles.themeRow}>
@@ -71,6 +88,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 20, fontWeight: '700', marginTop: 12 },
   email: { fontSize: 14, marginTop: 4 },
   role: { fontSize: 14, fontWeight: '600', marginTop: 4 },
+  bransRow: { marginTop: 8, flexDirection: 'row' },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between' },
   infoLabel: { fontSize: 14 },
   infoValue: { fontSize: 14, fontWeight: '600' },

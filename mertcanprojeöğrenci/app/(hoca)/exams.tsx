@@ -8,6 +8,7 @@ import { useExamStore } from '../../src/store/examStore';
 import { COLLECTIONS, RELIGIOUS_SUBJECTS } from '../../src/constants';
 import { Student, User } from '../../src/types';
 import { Card, Button, Input, Modal, Header, EmptyState, Loading } from '../../src/components';
+import { useRouter } from 'expo-router';
 
 interface StudentOption {
   id: string;
@@ -17,6 +18,7 @@ interface StudentOption {
 export default function HocaExamsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const { religiousResults, loading, fetchReligiousResults, addReligiousResult } = useExamStore();
   const [modalVisible, setModalVisible] = useState(false);
@@ -30,16 +32,20 @@ export default function HocaExamsScreen() {
   const [siyer, setSiyer] = useState('');
 
   useEffect(() => {
-    fetchReligiousResults();
+    if (user?.id) {
+      // Sadece kendi girdiği dini ders sonuçlarını getir
+      fetchReligiousResults(undefined, user.id);
+    }
     fetchStudents();
   }, []);
 
   const fetchStudents = async () => {
-    if (!user) return;
+    if (!user?.classId) return;
     try {
+      // Sadece kendi sınıfındaki öğrencileri getir
       const q = query(
         collection(db, COLLECTIONS.STUDENTS),
-        where('schoolId', '==', user.schoolId)
+        where('classId', '==', user.classId)
       );
       const snap = await getDocs(q);
       const studentList: StudentOption[] = [];
@@ -102,6 +108,7 @@ export default function HocaExamsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
         title="Dini Ders Sonuçları"
+        onBack={() => router.back()}
         rightAction={
           <Button title="+ Ekle" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
         }
@@ -111,7 +118,7 @@ export default function HocaExamsScreen() {
         {loading ? (
           <Loading />
         ) : religiousResults.length === 0 ? (
-          <EmptyState icon="🕌" title="Sonuç Yok" description="Henüz dini ders sonucu girilmemiş." />
+          <EmptyState icon="🕌" title="Sonuç Yok" description="Henüz dini ders sonucu girmediniz." />
         ) : (
           <FlatList
             data={religiousResults}

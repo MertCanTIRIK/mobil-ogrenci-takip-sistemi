@@ -9,6 +9,7 @@ import { COLLECTIONS, EVALUATION_LEVELS } from '../../src/constants';
 import { Student, User, Class } from '../../src/types';
 import { Card, Button, Input, Modal, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { getEvaluationColor, formatDate } from '../../src/utils/helpers';
+import { useRouter } from 'expo-router';
 
 interface StudentOption {
   id: string;
@@ -20,6 +21,7 @@ type EvalMode = 'student' | 'class';
 export default function HocaEvaluationsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const {
     studentEvaluations,
@@ -46,11 +48,12 @@ export default function HocaEvaluationsScreen() {
   }, []);
 
   const fetchStudents = async () => {
-    if (!user) return;
+    if (!user?.classId) return;
     try {
+      // Sadece kendi sınıfındaki öğrencileri getir
       const q = query(
         collection(db, COLLECTIONS.STUDENTS),
-        where('schoolId', '==', user.schoolId)
+        where('classId', '==', user.classId)
       );
       const snap = await getDocs(q);
       const list: StudentOption[] = [];
@@ -67,7 +70,8 @@ export default function HocaEvaluationsScreen() {
       setStudents(list);
       if (list.length > 0) {
         setSelectedStudent(list[0].id);
-        fetchStudentEvaluations(list[0].id);
+        // Sadece kendi değerlendirmelerini getir
+        fetchStudentEvaluations(list[0].id, user.id);
       }
     } catch {
       // silent
@@ -75,11 +79,12 @@ export default function HocaEvaluationsScreen() {
   };
 
   const fetchClasses = async () => {
-    if (!user) return;
+    if (!user?.classId) return;
     try {
+      // Sadece kendi sınıfını getir
       const q = query(
         collection(db, COLLECTIONS.CLASSES),
-        where('schoolId', '==', user.schoolId)
+        where('__name__', '==', user.classId)
       );
       const snap = await getDocs(q);
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Class));
@@ -89,6 +94,20 @@ export default function HocaEvaluationsScreen() {
       }
     } catch {
       // silent
+    }
+  };
+
+  const handleStudentSelect = (studentId: string) => {
+    setSelectedStudent(studentId);
+    if (user?.id) {
+      fetchStudentEvaluations(studentId, user.id);
+    }
+  };
+
+  const handleClassSelect = (classId: string) => {
+    setSelectedClass(classId);
+    if (user?.id) {
+      fetchClassEvaluations(classId, user.id);
     }
   };
 
@@ -129,6 +148,7 @@ export default function HocaEvaluationsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
         title="Değerlendirmeler"
+        onBack={() => router.back()}
         rightAction={
           <Button title="+ Ekle" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
         }
@@ -157,10 +177,7 @@ export default function HocaEvaluationsScreen() {
               {students.map((s) => (
                 <Card
                   key={s.id}
-                  onPress={() => {
-                    setSelectedStudent(s.id);
-                    fetchStudentEvaluations(s.id);
-                  }}
+                  onPress={() => handleStudentSelect(s.id)}
                   style={[
                     styles.filterChip,
                     selectedStudent === s.id && { borderColor: colors.secondary, borderWidth: 2 },
@@ -174,7 +191,7 @@ export default function HocaEvaluationsScreen() {
             {loading ? (
               <Loading />
             ) : studentEvaluations.length === 0 ? (
-              <EmptyState icon="⭐" title="Değerlendirme Yok" description="Bu öğrenci için değerlendirme yapılmamış." />
+              <EmptyState icon="⭐" title="Değerlendirme Yok" description="Bu öğrenci için değerlendirme yapmadınız." />
             ) : (
               <FlatList
                 data={studentEvaluations}
@@ -214,10 +231,7 @@ export default function HocaEvaluationsScreen() {
               {classes.map((c) => (
                 <Card
                   key={c.id}
-                  onPress={() => {
-                    setSelectedClass(c.id);
-                    fetchClassEvaluations(c.id);
-                  }}
+                  onPress={() => handleClassSelect(c.id)}
                   style={[
                     styles.filterChip,
                     selectedClass === c.id && { borderColor: colors.secondary, borderWidth: 2 },
@@ -231,7 +245,7 @@ export default function HocaEvaluationsScreen() {
             {loading ? (
               <Loading />
             ) : classEvaluations.length === 0 ? (
-              <EmptyState icon="⭐" title="Değerlendirme Yok" description="Bu sınıf için değerlendirme yapılmamış." />
+              <EmptyState icon="⭐" title="Değerlendirme Yok" description="Bu sınıf için değerlendirme yapmadınız." />
             ) : (
               <FlatList
                 data={classEvaluations}
