@@ -10,3 +10,5 @@ export { Loading } from './Loading';
 export { Header } from './Header';
 export { SearchBar } from './SearchBar';
 export { ChartCard } from './ChartCard';
+export { DrawerMenu } from './DrawerMenu';
+export type { DrawerItem } from './DrawerMenu';

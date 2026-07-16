@@ -6,12 +6,14 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLLECTIONS } from '../../src/constants';
 import { ExamResult, StudentEvaluation } from '../../src/types';
-import { StatCard, Card, Loading } from '../../src/components';
+import { StatCard, Card, Loading, Header } from '../../src/components';
 import { formatDate } from '../../src/utils/helpers';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function ParentDashboard() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const [lastExam, setLastExam] = useState<ExamResult | null>(null);
   const [avgNet, setAvgNet] = useState(0);
@@ -89,10 +91,7 @@ export default function ParentDashboard() {
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} />}
     >
-      <View style={styles.header}>
-        <Text style={[styles.greeting, { color: colors.textSecondary }]}>Merhaba</Text>
-        <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
-      </View>
+      <Header title="Panel" subtitle={`Merhaba, ${user?.fullName || ''}`} onMenu={openDrawer} />
 
       <View style={styles.statsRow}>
         <StatCard

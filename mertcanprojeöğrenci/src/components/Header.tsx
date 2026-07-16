@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -7,10 +7,11 @@ interface HeaderProps {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  onMenu?: () => void;
   rightAction?: React.ReactNode;
 }
 
-export const Header: React.FC<HeaderProps> = ({ title, subtitle, onBack, rightAction }) => {
+export const Header: React.FC<HeaderProps> = ({ title, subtitle, onBack, onMenu, rightAction }) => {
   const { theme } = useTheme();
   const { colors } = theme;
   const insets = useSafeAreaInsets();
@@ -27,7 +28,16 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle, onBack, rightAc
       ]}
     >
       <View style={styles.left}>
-        {onBack && (
+        {onMenu && (
+          <TouchableOpacity onPress={onMenu} style={styles.menuButton}>
+            <View style={styles.hamburger}>
+              <View style={[styles.hamburgerLine, { backgroundColor: colors.text }]} />
+              <View style={[styles.hamburgerLine, { backgroundColor: colors.text }]} />
+              <View style={[styles.hamburgerLine, { backgroundColor: colors.text }]} />
+            </View>
+          </TouchableOpacity>
+        )}
+        {onBack && !onMenu && (
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Text style={[styles.backIcon, { color: colors.text }]}>←</Text>
           </TouchableOpacity>
@@ -57,6 +67,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+  },
+  menuButton: {
+    marginRight: 14,
+    padding: 4,
+  },
+  hamburger: {
+    width: 22,
+    height: 18,
+    justifyContent: 'space-between',
+  },
+  hamburgerLine: {
+    width: 22,
+    height: 2.5,
+    borderRadius: 2,
   },
   backButton: {
     marginRight: 12,

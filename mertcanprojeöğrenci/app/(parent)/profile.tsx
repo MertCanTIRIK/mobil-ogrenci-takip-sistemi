@@ -4,10 +4,12 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { Card, Header, Avatar, Button } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function ParentProfileScreen() {
   const { theme, isDark, toggleTheme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const router = useRouter();
   const { user, logout } = useAuthStore();
 
@@ -27,7 +29,7 @@ export default function ParentProfileScreen() {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Profilim" />
+      <Header title="Profilim" onMenu={openDrawer} />
       <View style={styles.content}>
         <Card style={styles.profileCard}>
           <View style={styles.center}>

@@ -9,7 +9,7 @@ import { COLLECTIONS, EVALUATION_LEVELS } from '../../src/constants';
 import { Student, User } from '../../src/types';
 import { Card, Button, Input, Modal, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { getEvaluationColor, formatDate } from '../../src/utils/helpers';
-import { useRouter } from 'expo-router';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 interface StudentOption {
   id: string;
@@ -19,7 +19,7 @@ interface StudentOption {
 export default function EvaluationsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
-  const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const { studentEvaluations, loading, fetchStudentEvaluations, addStudentEvaluation } =
     useEvaluationStore();
@@ -95,7 +95,7 @@ export default function EvaluationsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
         title="Değerlendirmeler"
-        onBack={() => router.back()}
+        onMenu={openDrawer}
         rightAction={
           <Button title="+ Ekle" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
         }

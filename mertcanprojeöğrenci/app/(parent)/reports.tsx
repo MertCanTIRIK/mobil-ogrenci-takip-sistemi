@@ -9,10 +9,12 @@ import { StudentEvaluation, ExamResult } from '../../src/types';
 import { Card, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { formatDate, getEvaluationColor } from '../../src/utils/helpers';
 import { LineChart } from 'react-native-gifted-charts';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function ParentReportsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const [evaluations, setEvaluations] = useState<StudentEvaluation[]>([]);
   const [exams, setExams] = useState<ExamResult[]>([]);
@@ -79,7 +81,7 @@ export default function ParentReportsScreen() {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Raporlar" />
+      <Header title="Raporlar" onMenu={openDrawer} />
 
       <View style={styles.content}>
         {lineData.length > 1 && (

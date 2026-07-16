@@ -9,7 +9,7 @@ import { COLLECTIONS, BRANSLAR } from '../../src/constants';
 import { Student, User } from '../../src/types';
 import { Card, Button, Input, Modal, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { calculateTotalNet } from '../../src/utils/helpers';
-import { useRouter } from 'expo-router';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 interface StudentOption {
   id: string;
@@ -19,7 +19,7 @@ interface StudentOption {
 export default function ExamsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
-  const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const { examResults, loading, fetchExamResults, addExamResult } = useExamStore();
   const [modalVisible, setModalVisible] = useState(false);
@@ -109,7 +109,7 @@ export default function ExamsScreen() {
       <Header
         title="Sınav Sonuçları"
         subtitle={bransLabel ? `Branş: ${bransLabel}` : undefined}
-        onBack={() => router.back()}
+        onMenu={openDrawer}
         rightAction={
           <Button title="+ Ekle" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
         }

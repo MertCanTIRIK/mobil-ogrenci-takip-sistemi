@@ -1,64 +1,37 @@
-import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { Slot } from 'expo-router';
+import { View } from 'react-native';
 import { useTheme } from '../../src/theme/ThemeContext';
+import { useAuthStore } from '../../src/store/authStore';
+import { DrawerProvider } from '../../src/context/DrawerContext';
+import { DrawerMenu, DrawerItem } from '../../src/components';
+
+const MENU_ITEMS: DrawerItem[] = [
+  { title: 'Panel', icon: '📊', route: '/(admin)/dashboard' },
+  { title: 'Kurumlar', icon: '🏠', route: '/(admin)/schools' },
+  { title: 'Öğrenciler', icon: '👨‍🎓', route: '/(admin)/students' },
+  { title: 'Hocalar / Öğretmenler', icon: '👩‍🏫', route: '/(admin)/teachers' },
+  { title: 'Veliler', icon: '👨‍👩‍👧', route: '/(admin)/parents' },
+  { title: 'Aktivasyon Kodları', icon: '🔑', route: '/(admin)/activation-codes' },
+  { title: 'Raporlar', icon: '📈', route: '/(admin)/reports' },
+  { title: 'Ayarlar', icon: '⚙️', route: '/(admin)/settings' },
+];
 
 export default function AdminLayout() {
   const { theme } = useTheme();
-  const { colors } = theme;
+  const user = useAuthStore((s) => s.user);
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: colors.tabBar,
-          borderTopColor: colors.border,
-        },
-        tabBarActiveTintColor: colors.secondary,
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      }}
-    >
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Panel',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="schools"
-        options={{
-          title: 'Kurumlar',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🏠</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="students"
-        options={{
-          title: 'Öğrenciler',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👨‍🎓</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="teachers"
-        options={{
-          title: 'Hocalar',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👩‍🏫</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Ayarlar',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>⚙️</Text>,
-        }}
-      />
-      <Tabs.Screen name="classes" options={{ href: null }} />
-      <Tabs.Screen name="class-detail" options={{ href: null }} />
-      <Tabs.Screen name="parents" options={{ href: null }} />
-      <Tabs.Screen name="reports" options={{ href: null }} />
-      <Tabs.Screen name="activation-codes" options={{ href: null }} />
-    </Tabs>
+    <DrawerProvider>
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <Slot />
+        <DrawerMenu
+          items={MENU_ITEMS}
+          header={{
+            name: user?.fullName || 'Admin',
+            role: 'Yönetici',
+          }}
+        />
+      </View>
+    </DrawerProvider>
   );
 }

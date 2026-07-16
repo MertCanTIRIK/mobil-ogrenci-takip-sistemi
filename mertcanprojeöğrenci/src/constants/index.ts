@@ -30,7 +30,7 @@ export const ACTIVATION_PREFIXES = {
 } as const;
 
 export const CLASS_TYPES = [
-  { value: 'school', label: 'Okul Sınıfı', icon: '📚' },
+  { value: 'school', label: 'Akademik Ders Sınıfı', icon: '📚' },
   { value: 'religious', label: 'Dini Ders Sınıfı', icon: '🕌' },
 ] as const;
 

@@ -8,10 +8,12 @@ import { COLLECTIONS } from '../../src/constants';
 import { ExamResult } from '../../src/types';
 import { Card, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { formatDate } from '../../src/utils/helpers';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function StudentExamsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const [exams, setExams] = useState<ExamResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +46,7 @@ export default function StudentExamsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Sınav Sonuçlarım" subtitle={`${exams.length} sınav`} />
+      <Header title="Sınav Sonuçlarım" subtitle={`${exams.length} sınav`} onMenu={openDrawer} />
       <View style={styles.content}>
         {loading ? (
           <Loading />

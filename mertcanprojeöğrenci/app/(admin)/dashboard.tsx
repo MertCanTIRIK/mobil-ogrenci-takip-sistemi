@@ -4,7 +4,8 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
-import { StatCard, Card, Loading } from '../../src/components';
+import { StatCard, Card, Loading, Header } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 import { COLLECTIONS } from '../../src/constants';
 import { BarChart, PieChart } from 'react-native-gifted-charts';
 
@@ -20,6 +21,7 @@ export default function AdminDashboard() {
   const { theme } = useTheme();
   const { colors } = theme;
   const user = useAuthStore((s) => s.user);
+  const { open: openDrawer } = useDrawer();
   const [stats, setStats] = useState<DashboardStats>({
     totalSchools: 0,
     totalClasses: 0,
@@ -85,10 +87,7 @@ export default function AdminDashboard() {
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.header}>
-        <Text style={[styles.greeting, { color: colors.textSecondary }]}>Hoş Geldiniz</Text>
-        <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
-      </View>
+      <Header title="Panel" subtitle={`Hoş Geldiniz, ${user?.fullName}`} onMenu={openDrawer} />
 
       <View style={styles.statsRow}>
         <StatCard title="Kurumlar" value={stats.totalSchools} icon="🏠" color="#2563EB" />

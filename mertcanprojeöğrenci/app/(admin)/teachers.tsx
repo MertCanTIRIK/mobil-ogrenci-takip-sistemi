@@ -4,10 +4,12 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { useTeacherStore } from '../../src/store/teacherStore';
 import { Card, Avatar, SearchBar, EmptyState, Loading, Header, Badge } from '../../src/components';
 import { User } from '../../src/types';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function TeachersScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const { teachers, loading, fetchTeachers, deleteTeacher } = useTeacherStore();
   const [search, setSearch] = useState('');
 
@@ -28,7 +30,7 @@ export default function TeachersScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Hocalar" subtitle={`${teachers.length} hoca`} />
+      <Header title="Hocalar" subtitle={`${teachers.length} hoca`} onMenu={openDrawer} />
 
       <View style={styles.content}>
         <SearchBar value={search} onChangeText={setSearch} placeholder="Hoca ara..." />

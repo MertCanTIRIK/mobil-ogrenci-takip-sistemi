@@ -7,10 +7,12 @@ import { COLLECTIONS } from '../../src/constants';
 import { ExamResult } from '../../src/types';
 import { Card, Loading, Header } from '../../src/components';
 import { BarChart, LineChart } from 'react-native-gifted-charts';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function ReportsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const [results, setResults] = useState<ExamResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -68,7 +70,7 @@ export default function ReportsScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} />}
     >
-      <Header title="Raporlar" subtitle={`${results.length} sınav sonucu`} />
+      <Header title="Raporlar" subtitle={`${results.length} sınav sonucu`} onMenu={openDrawer} />
 
       <View style={styles.content}>
         <Card style={styles.chartCard}>

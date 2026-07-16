@@ -4,11 +4,13 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { Card, Header, Avatar, Button } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function SettingsScreen() {
   const { theme, isDark, toggleTheme } = useTheme();
   const { colors } = theme;
   const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const { user, logout } = useAuthStore();
 
   const handleLogout = () => {
@@ -36,7 +38,7 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Ayarlar" />
+      <Header title="Ayarlar" onMenu={openDrawer} />
 
       <View style={styles.content}>
         <Card style={styles.profileCard}>

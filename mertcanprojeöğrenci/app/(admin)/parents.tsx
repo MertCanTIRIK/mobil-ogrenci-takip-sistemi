@@ -6,10 +6,12 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { COLLECTIONS } from '../../src/constants';
 import { User } from '../../src/types';
 import { Card, Avatar, SearchBar, EmptyState, Loading, Header, Badge } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function ParentsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const [parents, setParents] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -45,7 +47,7 @@ export default function ParentsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Veliler" subtitle={`${parents.length} veli`} />
+      <Header title="Veliler" subtitle={`${parents.length} veli`} onMenu={openDrawer} />
       <View style={styles.content}>
         <SearchBar value={search} onChangeText={setSearch} placeholder="Veli ara..." />
         {loading ? (

@@ -9,10 +9,12 @@ import { ExamResult } from '../../src/types';
 import { Card, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { formatDate } from '../../src/utils/helpers';
 import { BarChart } from 'react-native-gifted-charts';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function ParentExamsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const [exams, setExams] = useState<ExamResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,7 +56,7 @@ export default function ParentExamsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Deneme Sonuçları" subtitle={`${exams.length} sınav`} />
+      <Header title="Deneme Sonuçları" subtitle={`${exams.length} sınav`} onMenu={openDrawer} />
       <View style={styles.content}>
         {loading ? (
           <Loading />

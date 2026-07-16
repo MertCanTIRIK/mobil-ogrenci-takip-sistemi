@@ -1,56 +1,37 @@
-import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { Slot } from 'expo-router';
+import { View } from 'react-native';
 import { useTheme } from '../../src/theme/ThemeContext';
+import { useAuthStore } from '../../src/store/authStore';
+import { DrawerProvider } from '../../src/context/DrawerContext';
+import { DrawerMenu, DrawerItem } from '../../src/components';
+import { SEVIYELER } from '../../src/constants';
+
+const MENU_ITEMS: DrawerItem[] = [
+  { title: 'Panel', icon: '📊', route: '/(hoca)/dashboard' },
+  { title: 'Dini Dersler', icon: '🕌', route: '/(hoca)/exams' },
+  { title: 'Değerlendirme', icon: '⭐', route: '/(hoca)/evaluations' },
+  { title: 'Yoklama', icon: '📋', route: '/(hoca)/attendance' },
+  { title: 'Profil', icon: '👤', route: '/(hoca)/profile' },
+];
 
 export default function HocaLayout() {
   const { theme } = useTheme();
-  const { colors } = theme;
+  const user = useAuthStore((s) => s.user);
+  const seviyeLabel = SEVIYELER.find((s) => s.value === user?.seviye)?.label;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border },
-        tabBarActiveTintColor: colors.secondary,
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      }}
-    >
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Panel',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="exams"
-        options={{
-          title: 'Dini Dersler',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🕌</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="evaluations"
-        options={{
-          title: 'Değerlendirme',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>⭐</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="attendance"
-        options={{
-          title: 'Yoklama',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📋</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profil',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text>,
-        }}
-      />
-    </Tabs>
+    <DrawerProvider>
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <Slot />
+        <DrawerMenu
+          items={MENU_ITEMS}
+          header={{
+            name: user?.fullName || 'Hoca',
+            role: 'Hoca',
+            badge: seviyeLabel,
+          }}
+        />
+      </View>
+    </DrawerProvider>
   );
 }

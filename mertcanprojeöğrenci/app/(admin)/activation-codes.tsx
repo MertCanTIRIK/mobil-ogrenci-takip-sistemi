@@ -13,10 +13,12 @@ import { COLLECTIONS, BRANSLAR, SEVIYELER } from '../../src/constants';
 import { ActivationCode, UserRole } from '../../src/types';
 import { generateActivationCode, formatDate } from '../../src/utils/helpers';
 import { Card, Button, Modal, Header, EmptyState, Loading, Badge } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function ActivationCodesScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const [codes, setCodes] = useState<ActivationCode[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
@@ -116,6 +118,7 @@ export default function ActivationCodesScreen() {
       <Header
         title="Aktivasyon Kodları"
         subtitle={`${codes.length} kod`}
+        onMenu={openDrawer}
         rightAction={
           <Button title="+ Oluştur" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
         }

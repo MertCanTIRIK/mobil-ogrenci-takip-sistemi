@@ -6,12 +6,14 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLLECTIONS } from '../../src/constants';
 import { ExamResult } from '../../src/types';
-import { StatCard, Card, Loading, Badge } from '../../src/components';
+import { StatCard, Card, Loading, Badge, Header } from '../../src/components';
 import { BarChart } from 'react-native-gifted-charts';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function StudentDashboard() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const [lastExam, setLastExam] = useState<ExamResult | null>(null);
   const [avgNet, setAvgNet] = useState(0);
@@ -69,10 +71,7 @@ export default function StudentDashboard() {
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} />}
     >
-      <View style={styles.header}>
-        <Text style={[styles.greeting, { color: colors.textSecondary }]}>Merhaba</Text>
-        <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
-      </View>
+      <Header title="Panel" subtitle={`Merhaba, ${user?.fullName || ''}`} onMenu={openDrawer} />
 
       <View style={styles.statsRow}>
         <StatCard title="Son Deneme" value={lastExam?.totalNet ?? '-'} icon="📝" color="#2563EB" />

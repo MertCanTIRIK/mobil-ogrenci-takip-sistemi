@@ -5,11 +5,13 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { BRANSLAR } from '../../src/constants';
 import { Card, Header, Avatar, Button, Badge } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function TeacherProfileScreen() {
   const { theme, isDark, toggleTheme } = useTheme();
   const { colors } = theme;
   const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const { user, logout } = useAuthStore();
 
   const bransLabel = BRANSLAR.find((b) => b.value === user?.brans)?.label || '';
@@ -30,7 +32,7 @@ export default function TeacherProfileScreen() {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Profilim" />
+      <Header title="Profilim" onMenu={openDrawer} />
       <View style={styles.content}>
         <Card style={styles.profileCard}>
           <View style={styles.profileCenter}>

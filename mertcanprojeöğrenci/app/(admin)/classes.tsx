@@ -64,7 +64,7 @@ export default function ClassesScreen() {
 
   const getTypeBadge = (type: ClassType | undefined) => {
     if (type === 'religious') return <Badge label="🕌 Dini Ders" variant="warning" />;
-    return <Badge label="📚 Okul" variant="info" />;
+    return <Badge label="📚 Akademik" variant="info" />;
   };
 
   const renderClass = ({ item }: { item: Class }) => (

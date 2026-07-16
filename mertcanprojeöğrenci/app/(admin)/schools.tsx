@@ -13,6 +13,7 @@ import {
   Loading,
   Header,
 } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 import { School } from '../../src/types';
 import { formatDate } from '../../src/utils/helpers';
 
@@ -20,6 +21,7 @@ export default function SchoolsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
   const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const { schools, loading, fetchSchools, addSchool, updateSchool, deleteSchool } =
     useSchoolStore();
   const [search, setSearch] = useState('');
@@ -95,6 +97,7 @@ export default function SchoolsScreen() {
       <Header
         title="Kurumlar"
         subtitle={`${schools.length} kurum`}
+        onMenu={openDrawer}
         rightAction={
           <Button
             title="+ Ekle"

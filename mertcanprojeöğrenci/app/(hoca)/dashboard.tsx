@@ -6,7 +6,8 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLLECTIONS, SEVIYELER } from '../../src/constants';
 import { ReligiousExamResult, Class } from '../../src/types';
-import { StatCard, Card, Loading, Badge } from '../../src/components';
+import { StatCard, Card, Loading, Badge, Header } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function HocaDashboard() {
   const { theme } = useTheme();
@@ -18,6 +19,7 @@ export default function HocaDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const { open: openDrawer } = useDrawer();
   const seviyeLabel = SEVIYELER.find((s) => s.value === user?.seviye)?.label || '';
 
   const fetchData = useCallback(async () => {
@@ -79,14 +81,11 @@ export default function HocaDashboard() {
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} />}
     >
-      <View style={styles.header}>
-        <Text style={[styles.greeting, { color: colors.textSecondary }]}>Merhaba</Text>
-        <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
-        <View style={styles.badgeRow}>
-          {seviyeLabel ? <Badge label={`🕌 ${seviyeLabel}`} variant="warning" /> : null}
-          {className ? <Badge label={`📚 ${className}`} variant="info" /> : null}
-        </View>
-      </View>
+      <Header
+        title="Panel"
+        subtitle={seviyeLabel ? `${user?.fullName} • ${seviyeLabel}` : user?.fullName}
+        onMenu={openDrawer}
+      />
 
       <View style={styles.statsRow}>
         <StatCard title="Öğrencim" value={studentCount} icon="👨‍🎓" color="#2563EB" />

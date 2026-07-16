@@ -8,7 +8,7 @@ import { useExamStore } from '../../src/store/examStore';
 import { COLLECTIONS, RELIGIOUS_SUBJECTS } from '../../src/constants';
 import { Student, User } from '../../src/types';
 import { Card, Button, Input, Modal, Header, EmptyState, Loading } from '../../src/components';
-import { useRouter } from 'expo-router';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 interface StudentOption {
   id: string;
@@ -18,7 +18,7 @@ interface StudentOption {
 export default function HocaExamsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
-  const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const { religiousResults, loading, fetchReligiousResults, addReligiousResult } = useExamStore();
   const [modalVisible, setModalVisible] = useState(false);
@@ -108,7 +108,7 @@ export default function HocaExamsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
         title="Dini Ders Sonuçları"
-        onBack={() => router.back()}
+        onMenu={openDrawer}
         rightAction={
           <Button title="+ Ekle" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
         }

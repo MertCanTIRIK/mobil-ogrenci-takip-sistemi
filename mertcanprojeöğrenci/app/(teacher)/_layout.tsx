@@ -1,57 +1,37 @@
-import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { Slot } from 'expo-router';
+import { View } from 'react-native';
 import { useTheme } from '../../src/theme/ThemeContext';
+import { useAuthStore } from '../../src/store/authStore';
+import { DrawerProvider } from '../../src/context/DrawerContext';
+import { DrawerMenu, DrawerItem } from '../../src/components';
+import { BRANSLAR } from '../../src/constants';
+
+const MENU_ITEMS: DrawerItem[] = [
+  { title: 'Panel', icon: '📊', route: '/(teacher)/dashboard' },
+  { title: 'Sınavlar', icon: '📝', route: '/(teacher)/exams' },
+  { title: 'Değerlendirme', icon: '⭐', route: '/(teacher)/evaluations' },
+  { title: 'Yoklama', icon: '📋', route: '/(teacher)/attendance' },
+  { title: 'Profil', icon: '👤', route: '/(teacher)/profile' },
+];
 
 export default function TeacherLayout() {
   const { theme } = useTheme();
-  const { colors } = theme;
+  const user = useAuthStore((s) => s.user);
+  const bransLabel = BRANSLAR.find((b) => b.value === user?.brans)?.label;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border },
-        tabBarActiveTintColor: colors.secondary,
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      }}
-    >
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Panel',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="exams"
-        options={{
-          title: 'Sınavlar',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📝</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="evaluations"
-        options={{
-          title: 'Değerlendirme',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>⭐</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="attendance"
-        options={{
-          title: 'Yoklama',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📋</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profil',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text>,
-        }}
-      />
-      <Tabs.Screen name="classes" options={{ href: null }} />
-    </Tabs>
+    <DrawerProvider>
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <Slot />
+        <DrawerMenu
+          items={MENU_ITEMS}
+          header={{
+            name: user?.fullName || 'Öğretmen',
+            role: 'Öğretmen',
+            badge: bransLabel,
+          }}
+        />
+      </View>
+    </DrawerProvider>
   );
 }

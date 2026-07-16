@@ -1,49 +1,33 @@
-import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { Slot } from 'expo-router';
+import { View } from 'react-native';
 import { useTheme } from '../../src/theme/ThemeContext';
+import { useAuthStore } from '../../src/store/authStore';
+import { DrawerProvider } from '../../src/context/DrawerContext';
+import { DrawerMenu, DrawerItem } from '../../src/components';
+
+const MENU_ITEMS: DrawerItem[] = [
+  { title: 'Panel', icon: '📊', route: '/(student)/dashboard' },
+  { title: 'Sınavlar', icon: '📝', route: '/(student)/exams' },
+  { title: 'Gelişim', icon: '📈', route: '/(student)/progress' },
+  { title: 'Profil', icon: '👤', route: '/(student)/profile' },
+];
 
 export default function StudentLayout() {
   const { theme } = useTheme();
-  const { colors } = theme;
+  const user = useAuthStore((s) => s.user);
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border },
-        tabBarActiveTintColor: colors.secondary,
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      }}
-    >
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Panel',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="exams"
-        options={{
-          title: 'Sınavlar',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📝</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="progress"
-        options={{
-          title: 'Gelişim',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📈</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profil',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text>,
-        }}
-      />
-    </Tabs>
+    <DrawerProvider>
+      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+        <Slot />
+        <DrawerMenu
+          items={MENU_ITEMS}
+          header={{
+            name: user?.fullName || 'Öğrenci',
+            role: 'Öğrenci',
+          }}
+        />
+      </View>
+    </DrawerProvider>
   );
 }

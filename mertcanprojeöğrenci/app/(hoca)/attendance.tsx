@@ -8,7 +8,7 @@ import { useAttendanceStore } from '../../src/store/attendanceStore';
 import { COLLECTIONS, ATTENDANCE_STATUSES } from '../../src/constants';
 import { Class, Student, User, AttendanceStatus } from '../../src/types';
 import { Card, Header, EmptyState, Loading } from '../../src/components';
-import { useRouter } from 'expo-router';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 interface StudentWithName {
   id: string;
@@ -18,7 +18,7 @@ interface StudentWithName {
 export default function HocaAttendanceScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
-  const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const { records, loading, fetchAttendance, saveAttendance } = useAttendanceStore();
   const [className, setClassName] = useState('');
@@ -93,7 +93,7 @@ export default function HocaAttendanceScreen() {
       <Header
         title="Yoklama"
         subtitle={className ? `🕌 ${className} - ${todayStr}` : todayStr}
-        onBack={() => router.back()}
+        onMenu={openDrawer}
       />
 
       <View style={styles.content}>

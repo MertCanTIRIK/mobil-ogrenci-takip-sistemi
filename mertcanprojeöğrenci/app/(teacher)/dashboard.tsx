@@ -6,7 +6,8 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLLECTIONS, BRANSLAR } from '../../src/constants';
 import { StudentEvaluation, ExamResult } from '../../src/types';
-import { StatCard, Card, Loading, Badge } from '../../src/components';
+import { StatCard, Card, Loading, Badge, Header } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
 import { formatDate } from '../../src/utils/helpers';
 
 export default function TeacherDashboard() {
@@ -19,6 +20,7 @@ export default function TeacherDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const { open: openDrawer } = useDrawer();
   const bransLabel = BRANSLAR.find((b) => b.value === user?.brans)?.label || '';
 
   const fetchData = useCallback(async () => {
@@ -64,15 +66,11 @@ export default function TeacherDashboard() {
       style={[styles.container, { backgroundColor: colors.background }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} />}
     >
-      <View style={styles.header}>
-        <Text style={[styles.greeting, { color: colors.textSecondary }]}>Merhaba</Text>
-        <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
-        {bransLabel ? (
-          <View style={styles.bransRow}>
-            <Badge label={`📚 ${bransLabel}`} variant="info" />
-          </View>
-        ) : null}
-      </View>
+      <Header
+        title="Panel"
+        subtitle={bransLabel ? `${user?.fullName} • ${bransLabel}` : user?.fullName}
+        onMenu={openDrawer}
+      />
 
       <View style={styles.statsRow}>
         <StatCard title="Sınav Girişi" value={examCount} icon="📝" color="#2563EB" />

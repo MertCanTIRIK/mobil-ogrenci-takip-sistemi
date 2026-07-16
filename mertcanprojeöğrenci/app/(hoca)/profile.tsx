@@ -4,12 +4,16 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { Card, Header, Avatar, Button } from '../../src/components';
+import { useDrawer } from '../../src/context/DrawerContext';
+import { SEVIYELER } from '../../src/constants';
 
 export default function HocaProfileScreen() {
   const { theme, isDark, toggleTheme } = useTheme();
   const { colors } = theme;
   const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const { user, logout } = useAuthStore();
+  const seviyeLabel = SEVIYELER.find((s) => s.value === user?.seviye)?.label || '';
 
   const handleLogout = () => {
     Alert.alert('Çıkış', 'Çıkış yapmak istediğinize emin misiniz?', [
@@ -27,7 +31,7 @@ export default function HocaProfileScreen() {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Profilim" />
+      <Header title="Profilim" onMenu={openDrawer} />
       <View style={styles.content}>
         <Card style={styles.profileCard}>
           <View style={styles.profileCenter}>
@@ -35,6 +39,9 @@ export default function HocaProfileScreen() {
             <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
             <Text style={[styles.email, { color: colors.textSecondary }]}>{user?.email}</Text>
             <Text style={[styles.role, { color: colors.secondary }]}>Hoca</Text>
+            {seviyeLabel ? (
+              <Text style={[styles.role, { color: colors.textSecondary }]}>{seviyeLabel}</Text>
+            ) : null}
           </View>
         </Card>
 

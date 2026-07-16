@@ -8,7 +8,7 @@ import { useAttendanceStore } from '../../src/store/attendanceStore';
 import { COLLECTIONS, ATTENDANCE_STATUSES } from '../../src/constants';
 import { Class, Student, User, AttendanceStatus } from '../../src/types';
 import { Card, Header, EmptyState, Loading } from '../../src/components';
-import { useRouter } from 'expo-router';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 interface StudentWithName {
   id: string;
@@ -18,7 +18,7 @@ interface StudentWithName {
 export default function TeacherAttendanceScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
-  const router = useRouter();
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const { records, loading, fetchAttendance, saveAttendance } = useAttendanceStore();
   const [classes, setClasses] = useState<Class[]>([]);
@@ -101,7 +101,7 @@ export default function TeacherAttendanceScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Yoklama" subtitle={todayStr} onBack={() => router.back()} />
+      <Header title="Yoklama" subtitle={todayStr} onMenu={openDrawer} />
 
       <View style={styles.content}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.classFilter}>

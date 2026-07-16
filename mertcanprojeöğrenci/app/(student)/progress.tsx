@@ -8,10 +8,12 @@ import { COLLECTIONS } from '../../src/constants';
 import { ExamResult } from '../../src/types';
 import { Card, Header, EmptyState, Loading, StatCard } from '../../src/components';
 import { LineChart, BarChart, PieChart } from 'react-native-gifted-charts';
+import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function StudentProgressScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
+  const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
   const [exams, setExams] = useState<ExamResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,7 @@ export default function StudentProgressScreen() {
   if (exams.length === 0) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Header title="Gelişim Takibi" />
+        <Header title="Gelişim Takibi" onMenu={openDrawer} />
         <EmptyState icon="📈" title="Henüz Veri Yok" description="Sınav sonuçları girildikçe gelişim grafikleriniz burada görünecek." />
       </View>
     );
@@ -88,7 +90,7 @@ export default function StudentProgressScreen() {
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title="Gelişim Takibi" />
+      <Header title="Gelişim Takibi" onMenu={openDrawer} />
 
       <View style={styles.content}>
         <View style={styles.statsRow}>
