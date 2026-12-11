@@ -26,8 +26,6 @@ Okul ve kurslar için geliştirilmiş, telefonda çalışan bir öğrenci takip 
 |---|---|
 | `mertcanprojeöğrenci/` | **Asıl mobil uygulama** (React Native + Expo + Firebase) |
 | `web/` | Şifre belirleme sayfası ve e-posta gönderme servisi (PHP) |
-| `ogrenci-takip/` | Projenin ilk Expo başlangıç şablonu |
-| `enfa_takip_web_sitesi/backend/` | Planlanan web sitesi arka ucu için örnek ayar dosyası (`.env.example`) |
 
 ### Özellikler
 - **6 rol:** Admin, yönetici, hoca, öğretmen, veli, öğrenci. Her rolün kendi menüsü ve ekranları vardır.
@@ -91,8 +89,6 @@ A mobile student tracking app for schools and courses. Admins and managers manag
 ### Repository layout
 - `mertcanprojeöğrenci/` – **the main mobile app** (React Native + Expo + Firebase)
 - `web/` – password setup page and email sender (PHP)
-- `ogrenci-takip/` – the initial Expo starter template
-- `enfa_takip_web_sitesi/backend/` – sample environment file for a planned web backend
 
 ### Features
 - Six roles: admin, manager, hoca (religious teacher), teacher, parent, student
