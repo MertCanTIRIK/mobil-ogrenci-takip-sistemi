@@ -1,4 +1,6 @@
 <?php
+// UYARI: Gerçek anahtar ve şifreleri bu dosyaya yazıp GitHub'a göndermeyin.
+// Aşağıdaki BURAYA_... yazan yerlere kendi bilgilerinizi yapıştırın.
 define('FIREBASE_API_KEY', 'BURAYA_FIREBASE_API_ANAHTARINIZI_YAPISTIRIN');
 define('FIREBASE_PROJECT_ID', 'BURAYA_FIREBASE_PROJE_ID_YAPISTIRIN');
 define('FIRESTORE_BASE_URL', 'https://firestore.googleapis.com/v1/projects/' . FIREBASE_PROJECT_ID . '/databases/(default)/documents');
