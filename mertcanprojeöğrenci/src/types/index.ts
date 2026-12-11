@@ -1,8 +1,8 @@
 import { Timestamp } from 'firebase/firestore';
 
-export type UserRole = 'admin' | 'teacher' | 'hoca' | 'parent' | 'student';
+export type UserRole = 'admin' | 'manager' | 'teacher' | 'hoca' | 'parent' | 'student';
 
-export type ClassType = 'school' | 'religious';
+export type ClassType = 'akademik' | 'dini';
 
 export interface School {
   id: string;
@@ -21,15 +21,23 @@ export interface Class {
 
 export interface User {
   id: string;
-  schoolId: string;
-  classId: string;
   role: UserRole;
   fullName: string;
   email: string;
   phone: string;
+  tc: string;
+  contactEmail?: string;
+  yas?: number;
+  address?: string;
   profilePhoto: string;
-  brans?: string;    // Öğretmen branşı (Matematik, Türkçe vb.)
-  seviye?: string;   // Hoca seviyesi (1, 2, 3...)
+  classId?: string;
+  classIds?: string[];
+  schoolId?: string;
+  schoolIds?: string[];
+  brans?: string;
+  seviye?: string;
+  parentId?: string;
+  studentCode?: string;
   createdAt: Timestamp;
 }
 
@@ -38,6 +46,7 @@ export interface Student {
   userId: string;
   schoolId: string;
   classId: string;
+  classIds?: string[];
   parentId: string;
   createdAt: Timestamp;
 }
@@ -45,7 +54,6 @@ export interface Student {
 export interface Parent {
   id: string;
   userId: string;
-  schoolId: string;
   studentIds: string[];
   createdAt: Timestamp;
 }
@@ -58,7 +66,6 @@ export interface Teacher {
   createdAt: Timestamp;
 }
 
-// Okul sınav sonuçları (öğretmen girer)
 export interface ExamResult {
   id: string;
   studentId: string;
@@ -73,7 +80,6 @@ export interface ExamResult {
   createdAt: Timestamp;
 }
 
-// Dini ders sınav sonuçları (hoca girer)
 export interface ReligiousExamResult {
   id: string;
   studentId: string;
@@ -108,31 +114,19 @@ export interface ClassEvaluation {
   createdAt: Timestamp;
 }
 
-// Yoklama
-export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
+export type AttendanceStatus = 'present' | 'absent' | 'excused' | 'yemekci';
 
 export interface Attendance {
   id: string;
-  classId: string;
+  schoolId: string;
   studentId: string;
-  date: string; // YYYY-MM-DD
+  date: string;
   status: AttendanceStatus;
   markedBy: string;
+  yoklamaType: string;
   createdAt: Timestamp;
 }
 
-export interface ActivationCode {
-  id: string;
-  code: string;
-  role: UserRole;
-  schoolId: string;
-  classId: string;
-  brans?: string;
-  seviye?: string;
-  used: boolean;
-  expireDate: Timestamp;
-  createdAt: Timestamp;
-}
 
 export interface Notification {
   id: string;
@@ -144,3 +138,28 @@ export interface Notification {
 }
 
 export interface Evaluation extends StudentEvaluation {}
+
+export interface NewStudentEvaluation {
+  id: string;
+  studentId: string;
+  evaluatorId: string;
+  evaluatorRole: 'teacher' | 'hoca';
+  classId: string;
+  classType: ClassType;
+  schoolId: string;
+  score: number;
+  comment: string;
+  createdAt: Timestamp;
+}
+
+export interface NewClassEvaluation {
+  id: string;
+  classId: string;
+  classType: ClassType;
+  evaluatorId: string;
+  evaluatorRole: 'teacher' | 'hoca';
+  schoolId: string;
+  score: number;
+  comment: string;
+  createdAt: Timestamp;
+}

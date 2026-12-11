@@ -76,6 +76,9 @@ export default function TeacherDashboard() {
         <StatCard title="Sınav Girişi" value={examCount} icon="📝" color="#2563EB" />
         <StatCard title="Değerlendirme" value={evalCount} icon="⭐" color="#16A34A" />
       </View>
+      <View style={styles.statsRow}>
+        <StatCard title="Sınıflarım" value={user?.classIds?.length || 1} icon="🏫" color="#8B5CF6" />
+      </View>
 
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Son Değerlendirmelerim</Text>

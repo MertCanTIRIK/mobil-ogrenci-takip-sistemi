@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Alert, ScrollView } from 'react-native';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs, query, where, doc, getDoc } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
-import { useEvaluationStore } from '../../src/store/evaluationStore';
-import { COLLECTIONS, EVALUATION_LEVELS } from '../../src/constants';
-import { Student, User } from '../../src/types';
+import { useNewEvaluationStore } from '../../src/store/newEvaluationStore';
+import { COLLECTIONS } from '../../src/constants';
+import { User, Class } from '../../src/types';
 import { Card, Button, Input, Modal, Header, EmptyState, Loading, Badge } from '../../src/components';
 import { getEvaluationColor, formatDate } from '../../src/utils/helpers';
 import { useDrawer } from '../../src/context/DrawerContext';
@@ -14,87 +14,152 @@ import { useDrawer } from '../../src/context/DrawerContext';
 interface StudentOption {
   id: string;
   name: string;
+  classId: string;
 }
 
-export default function EvaluationsScreen() {
+interface ClassOption {
+  id: string;
+  name: string;
+  schoolId: string;
+}
+
+type EvalMode = 'student' | 'class';
+
+export default function TeacherEvaluationsScreen() {
   const { theme } = useTheme();
   const { colors } = theme;
   const { open: openDrawer } = useDrawer();
   const user = useAuthStore((s) => s.user);
-  const { studentEvaluations, loading, fetchStudentEvaluations, addStudentEvaluation } =
-    useEvaluationStore();
+  const { studentEvals, classEvals, loading, fetchStudentEvals, fetchClassEvals, saveStudentEval, saveClassEval } =
+    useNewEvaluationStore();
+  const [mode, setMode] = useState<EvalMode>('student');
   const [modalVisible, setModalVisible] = useState(false);
   const [students, setStudents] = useState<StudentOption[]>([]);
+  const [classes, setClasses] = useState<ClassOption[]>([]);
   const [selectedStudent, setSelectedStudent] = useState('');
+  const [selectedClass, setSelectedClass] = useState('');
   const [score, setScore] = useState('');
-  const [level, setLevel] = useState('');
   const [comment, setComment] = useState('');
 
   useEffect(() => {
-    fetchStudents();
+    fetchAllData();
   }, []);
 
-  const fetchStudents = async () => {
+  const fetchAllData = async () => {
     if (!user) return;
-    try {
-      const q = query(
-        collection(db, COLLECTIONS.STUDENTS),
-        where('schoolId', '==', user.schoolId)
-      );
-      const snap = await getDocs(q);
-      const list: StudentOption[] = [];
-      for (const d of snap.docs) {
-        const student = d.data() as Student;
-        const userDoc = await getDocs(
-          query(collection(db, COLLECTIONS.USERS), where('__name__', '==', student.userId))
-        );
-        if (!userDoc.empty) {
-          const userData = userDoc.docs[0].data() as User;
-          list.push({ id: d.id, name: userData.fullName });
+    const classIds = user.classIds || (user.classId ? [user.classId] : []);
+
+    const classList: ClassOption[] = [];
+    const allStudents: StudentOption[] = [];
+
+    for (const cid of classIds) {
+      try {
+        const classDoc = await getDoc(doc(db, COLLECTIONS.CLASSES, cid));
+        if (classDoc.exists()) {
+          const classData = classDoc.data() as Class;
+          if (classData.type === 'akademik') {
+            classList.push({ id: cid, name: classData.name, schoolId: classData.schoolId });
+          }
         }
+
+        const q = query(
+          collection(db, COLLECTIONS.USERS),
+          where('role', '==', 'student'),
+          where('classIds', 'array-contains', cid)
+        );
+        const snap = await getDocs(q);
+        for (const d of snap.docs) {
+          const userData = d.data() as User;
+          if (!allStudents.find((s) => s.id === d.id)) {
+            allStudents.push({ id: d.id, name: userData.fullName, classId: cid });
+          }
+        }
+      } catch {
+        // silent
       }
-      setStudents(list);
-      if (list.length > 0) {
-        setSelectedStudent(list[0].id);
-        // Sadece kendi değerlendirmelerini getir (teacherId filtresi)
-        fetchStudentEvaluations(list[0].id, user.id);
-      }
-    } catch {
-      // silent
+    }
+
+    setClasses(classList);
+    setStudents(allStudents);
+
+    if (allStudents.length > 0) {
+      setSelectedStudent(allStudents[0].id);
+      fetchStudentEvals({ studentId: allStudents[0].id, evaluatorId: user.id });
+    }
+    if (classList.length > 0) {
+      setSelectedClass(classList[0].id);
+      fetchClassEvals({ classId: classList[0].id, evaluatorId: user.id });
     }
   };
 
   const handleStudentSelect = (studentId: string) => {
     setSelectedStudent(studentId);
     if (user?.id) {
-      // Sadece kendi değerlendirmelerini getir
-      fetchStudentEvaluations(studentId, user.id);
+      fetchStudentEvals({ studentId, evaluatorId: user.id });
+    }
+  };
+
+  const handleClassSelect = (classId: string) => {
+    setSelectedClass(classId);
+    if (user?.id) {
+      fetchClassEvals({ classId, evaluatorId: user.id });
     }
   };
 
   const handleSave = async () => {
-    if (!selectedStudent || !score || !level || !comment) {
-      Alert.alert('Hata', 'Tüm alanları doldurunuz');
+    if (!score || !comment) {
+      Alert.alert('Hata', 'Puan ve yorum alanlarını doldurunuz');
       return;
     }
-    await addStudentEvaluation({
-      studentId: selectedStudent,
-      teacherId: user?.id || '',
-      score: Number(score),
-      level,
-      comment,
-    });
-    setModalVisible(false);
-    setScore('');
-    setLevel('');
-    setComment('');
-    Alert.alert('Başarılı', 'Değerlendirme kaydedildi');
+    const numScore = Number(score);
+    if (numScore < 0 || numScore > 100) {
+      Alert.alert('Hata', 'Puan 0-100 arasında olmalıdır');
+      return;
+    }
+
+    try {
+      if (mode === 'student') {
+        if (!selectedStudent) { Alert.alert('Hata', 'Öğrenci seçiniz'); return; }
+        const student = students.find((s) => s.id === selectedStudent);
+        const cls = classes.find((c) => c.id === student?.classId) || classes[0];
+        await saveStudentEval({
+          studentId: selectedStudent,
+          evaluatorId: user?.id || '',
+          evaluatorRole: 'teacher',
+          classId: student?.classId || '',
+          classType: 'akademik',
+          schoolId: cls?.schoolId || user?.schoolId || '',
+          score: numScore,
+          comment,
+        });
+      } else {
+        if (!selectedClass) { Alert.alert('Hata', 'Sınıf seçiniz'); return; }
+        const cls = classes.find((c) => c.id === selectedClass);
+        await saveClassEval({
+          classId: selectedClass,
+          classType: 'akademik',
+          evaluatorId: user?.id || '',
+          evaluatorRole: 'teacher',
+          schoolId: cls?.schoolId || user?.schoolId || '',
+          score: numScore,
+          comment,
+        });
+      }
+      setModalVisible(false);
+      setScore('');
+      setComment('');
+      Alert.alert('Basarili', 'Degerlendirme kaydedildi');
+    } catch {
+      Alert.alert('Hata', 'Kayit sirasinda hata olustu');
+    }
   };
+
+  const currentData = mode === 'student' ? studentEvals : classEvals;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
-        title="Değerlendirmeler"
+        title="Degerlendirmeler"
         onMenu={openDrawer}
         rightAction={
           <Button title="+ Ekle" onPress={() => setModalVisible(true)} variant="secondary" style={styles.addBtn} />
@@ -102,28 +167,54 @@ export default function EvaluationsScreen() {
       />
 
       <View style={styles.content}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.studentFilter}>
-          {students.map((s) => (
-            <Card
-              key={s.id}
-              onPress={() => handleStudentSelect(s.id)}
-              style={[
-                styles.filterChip,
-                selectedStudent === s.id && { borderColor: colors.secondary, borderWidth: 2 },
-              ]}
-            >
-              <Text style={{ color: colors.text, fontSize: 13 }}>{s.name}</Text>
-            </Card>
-          ))}
-        </ScrollView>
+        <View style={styles.modeRow}>
+          <Card
+            onPress={() => setMode('student')}
+            style={[styles.modeChip, mode === 'student' && { borderColor: colors.secondary, borderWidth: 2 }]}
+          >
+            <Text style={{ color: colors.text, fontSize: 14 }}>Öğrenci Bazli</Text>
+          </Card>
+          <Card
+            onPress={() => setMode('class')}
+            style={[styles.modeChip, mode === 'class' && { borderColor: colors.secondary, borderWidth: 2 }]}
+          >
+            <Text style={{ color: colors.text, fontSize: 14 }}>Sinif Bazli</Text>
+          </Card>
+        </View>
+
+        {mode === 'student' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filter}>
+            {students.map((s) => (
+              <Card
+                key={s.id}
+                onPress={() => handleStudentSelect(s.id)}
+                style={[styles.filterChip, selectedStudent === s.id && { borderColor: colors.secondary, borderWidth: 2 }]}
+              >
+                <Text style={{ color: colors.text, fontSize: 13 }}>{s.name}</Text>
+              </Card>
+            ))}
+          </ScrollView>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filter}>
+            {classes.map((c) => (
+              <Card
+                key={c.id}
+                onPress={() => handleClassSelect(c.id)}
+                style={[styles.filterChip, selectedClass === c.id && { borderColor: colors.secondary, borderWidth: 2 }]}
+              >
+                <Text style={{ color: colors.text, fontSize: 13 }}>{c.name}</Text>
+              </Card>
+            ))}
+          </ScrollView>
+        )}
 
         {loading ? (
           <Loading />
-        ) : studentEvaluations.length === 0 ? (
-          <EmptyState icon="⭐" title="Değerlendirme Yok" description="Bu öğrenci için değerlendirme yapmadınız." />
+        ) : currentData.length === 0 ? (
+          <EmptyState icon="⭐" title="Degerlendirme Yok" description="Henuz degerlendirme yapmadiniz." />
         ) : (
           <FlatList
-            data={studentEvaluations}
+            data={currentData}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <Card>
@@ -134,18 +225,14 @@ export default function EvaluationsScreen() {
                       { backgroundColor: getEvaluationColor(item.score) + '20', borderColor: getEvaluationColor(item.score) },
                     ]}
                   >
-                    <Text style={[styles.scoreText, { color: getEvaluationColor(item.score) }]}>
-                      {item.score}
-                    </Text>
+                    <Text style={[styles.scoreText, { color: getEvaluationColor(item.score) }]}>{item.score}</Text>
                   </View>
                   <View style={styles.evalInfo}>
                     <Badge
-                      label={EVALUATION_LEVELS.find((l) => l.value === item.level)?.label || item.level}
+                      label={item.score >= 85 ? 'Mukemmel' : item.score >= 70 ? 'Iyi' : item.score >= 50 ? 'Orta' : 'Zayif'}
                       variant={item.score >= 70 ? 'success' : item.score >= 50 ? 'warning' : 'error'}
                     />
-                    <Text style={[styles.evalDate, { color: colors.textSecondary }]}>
-                      {formatDate(item.createdAt)}
-                    </Text>
+                    <Text style={[styles.evalDate, { color: colors.textSecondary }]}>{formatDate(item.createdAt)}</Text>
                   </View>
                 </View>
                 <Text style={[styles.evalComment, { color: colors.text }]}>{item.comment}</Text>
@@ -155,35 +242,64 @@ export default function EvaluationsScreen() {
         )}
       </View>
 
-      <Modal visible={modalVisible} onClose={() => setModalVisible(false)} title="Değerlendirme Yap">
+      <Modal visible={modalVisible} onClose={() => setModalVisible(false)} title="Degerlendirme Yap">
         <ScrollView style={{ maxHeight: 400 }}>
-          <Input label="Puan (0-100)" value={score} onChangeText={setScore} keyboardType="number-pad" />
-
-          <Text style={[styles.label, { color: colors.text }]}>Seviye</Text>
-          <View style={styles.levelRow}>
-            {EVALUATION_LEVELS.map((l) => (
-              <Card
-                key={l.value}
-                onPress={() => setLevel(l.value)}
-                style={[
-                  styles.levelChip,
-                  level === l.value && { borderColor: colors.secondary, borderWidth: 2 },
-                ]}
-              >
-                <Text style={{ color: colors.text, fontSize: 13 }}>{l.label}</Text>
-              </Card>
-            ))}
+          <View style={styles.modeRow}>
+            <Card
+              onPress={() => setMode('student')}
+              style={[styles.modeChip, mode === 'student' && { borderColor: colors.secondary, borderWidth: 2 }]}
+            >
+              <Text style={{ color: colors.text, fontSize: 13 }}>Öğrenci</Text>
+            </Card>
+            <Card
+              onPress={() => setMode('class')}
+              style={[styles.modeChip, mode === 'class' && { borderColor: colors.secondary, borderWidth: 2 }]}
+            >
+              <Text style={{ color: colors.text, fontSize: 13 }}>Sinif</Text>
+            </Card>
           </View>
 
+          {mode === 'student' ? (
+            <>
+              <Text style={[styles.label, { color: colors.text }]}>Öğrenci Secin</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filter}>
+                {students.map((s) => (
+                  <Card
+                    key={s.id}
+                    onPress={() => setSelectedStudent(s.id)}
+                    style={[styles.filterChip, selectedStudent === s.id && { borderColor: colors.secondary, borderWidth: 2 }]}
+                  >
+                    <Text style={{ color: colors.text, fontSize: 13 }}>{s.name}</Text>
+                  </Card>
+                ))}
+              </ScrollView>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.label, { color: colors.text }]}>Sinif Secin</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filter}>
+                {classes.map((c) => (
+                  <Card
+                    key={c.id}
+                    onPress={() => setSelectedClass(c.id)}
+                    style={[styles.filterChip, selectedClass === c.id && { borderColor: colors.secondary, borderWidth: 2 }]}
+                  >
+                    <Text style={{ color: colors.text, fontSize: 13 }}>{c.name}</Text>
+                  </Card>
+                ))}
+              </ScrollView>
+            </>
+          )}
+
+          <Input label="Puan (0-100)" value={score} onChangeText={setScore} keyboardType="number-pad" />
           <Input
             label="Yorum"
-            placeholder="Öğrenci hakkında görüşleriniz..."
+            placeholder="Degerlendirme yorumunuz..."
             value={comment}
             onChangeText={setComment}
             multiline
             numberOfLines={4}
           />
-
           <Button title="Kaydet" onPress={handleSave} loading={loading} variant="secondary" style={{ marginTop: 8 }} />
         </ScrollView>
       </Modal>
@@ -195,7 +311,9 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { flex: 1, padding: 16 },
   addBtn: { paddingVertical: 8, paddingHorizontal: 16 },
-  studentFilter: { marginBottom: 12, maxHeight: 50 },
+  modeRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  modeChip: { flex: 1, paddingVertical: 10, alignItems: 'center' },
+  filter: { marginBottom: 12, maxHeight: 50 },
   filterChip: { paddingHorizontal: 14, paddingVertical: 8, marginRight: 8, marginBottom: 0 },
   evalHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   scoreCircle: {
@@ -211,6 +329,4 @@ const styles = StyleSheet.create({
   evalDate: { fontSize: 11 },
   evalComment: { fontSize: 14, lineHeight: 20 },
   label: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
-  levelRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  levelChip: { paddingHorizontal: 12, paddingVertical: 8, marginBottom: 0 },
 });

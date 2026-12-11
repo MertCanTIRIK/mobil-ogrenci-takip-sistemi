@@ -18,7 +18,7 @@ export default function ClassesScreen() {
   const [editingClass, setEditingClass] = useState<Class | null>(null);
   const [className, setClassName] = useState('');
   const [grade, setGrade] = useState('');
-  const [classType, setClassType] = useState<ClassType>('school');
+  const [classType, setClassType] = useState<ClassType>('akademik');
 
   useEffect(() => {
     if (params.schoolId) fetchClasses(params.schoolId);
@@ -48,7 +48,7 @@ export default function ClassesScreen() {
       setModalVisible(false);
       setClassName('');
       setGrade('');
-      setClassType('school');
+      setClassType('akademik');
       setEditingClass(null);
     } catch {
       // Hata store'dan alert ile gösterilecek
@@ -63,7 +63,7 @@ export default function ClassesScreen() {
   };
 
   const getTypeBadge = (type: ClassType | undefined) => {
-    if (type === 'religious') return <Badge label="🕌 Dini Ders" variant="warning" />;
+    if (type === 'dini') return <Badge label="🕌 Dini Ders" variant="warning" />;
     return <Badge label="📚 Akademik" variant="info" />;
   };
 
@@ -91,7 +91,7 @@ export default function ClassesScreen() {
               setEditingClass(item);
               setClassName(item.name);
               setGrade(item.grade);
-              setClassType(item.type || 'school');
+              setClassType(item.type || 'akademik');
               setModalVisible(true);
             }}
             style={styles.actionBtn}
@@ -119,7 +119,7 @@ export default function ClassesScreen() {
               setEditingClass(null);
               setClassName('');
               setGrade('');
-              setClassType('school');
+              setClassType('akademik');
               setModalVisible(true);
             }}
             variant="secondary"

@@ -9,29 +9,24 @@ export const COLLECTIONS = {
   RELIGIOUS_EXAM_RESULTS: 'religiousExamResults',
   STUDENT_EVALUATIONS: 'studentEvaluations',
   CLASS_EVALUATIONS: 'classEvaluations',
-  ACTIVATION_CODES: 'activationCodes',
+
   ATTENDANCE: 'attendance',
   NOTIFICATIONS: 'notifications',
 } as const;
 
 export const ROLES = {
   ADMIN: 'admin',
+  MANAGER: 'manager',
   TEACHER: 'teacher',
   HOCA: 'hoca',
   PARENT: 'parent',
   STUDENT: 'student',
 } as const;
 
-export const ACTIVATION_PREFIXES = {
-  student: 'STU',
-  parent: 'PAR',
-  teacher: 'TCH',
-  hoca: 'HCA',
-} as const;
 
 export const CLASS_TYPES = [
-  { value: 'school', label: 'Akademik Ders Sınıfı', icon: '📚' },
-  { value: 'religious', label: 'Dini Ders Sınıfı', icon: '🕌' },
+  { value: 'akademik', label: 'Akademik Ders Sınıfı', icon: '📚' },
+  { value: 'dini', label: 'Dini Ders Sınıfı', icon: '🕌' },
 ] as const;
 
 export const BRANSLAR = [
@@ -40,6 +35,8 @@ export const BRANSLAR = [
   { value: 'fen', label: 'Fen Bilimleri' },
   { value: 'sosyal', label: 'Sosyal Bilgiler' },
   { value: 'ingilizce', label: 'İngilizce' },
+  { value: 'yazilim', label: 'Yazılım' },
+  { value: 'cizim', label: 'Çizim' },
 ] as const;
 
 export const SEVIYELER = [
@@ -77,6 +74,17 @@ export const EVALUATION_LEVELS = [
 export const ATTENDANCE_STATUSES = [
   { value: 'present', label: 'Var', color: '#16A34A' },
   { value: 'absent', label: 'Yok', color: '#DC2626' },
-  { value: 'late', label: 'Geç', color: '#F59E0B' },
   { value: 'excused', label: 'İzinli', color: '#3B82F6' },
+  { value: 'yemekci', label: 'Yemekçi', color: '#F59E0B' },
+] as const;
+
+export const YOKLAMA_TYPES = [
+  { value: 'sabah', label: 'Sabah', icon: '🌅' },
+  { value: 'ogle', label: 'Öğle', icon: '☀️' },
+  { value: 'ikindi', label: 'İkindi', icon: '🌤️' },
+  { value: 'aksam', label: 'Akşam', icon: '🌇' },
+  { value: 'yatsi', label: 'Yatsı', icon: '🌙' },
+  { value: 'yasin', label: 'Yasin Hatmi', icon: '📖' },
+  { value: 'rabita', label: 'Rabıta', icon: '🤲' },
+  { value: 'ihlas', label: 'İhlas Hatmi', icon: '📿' },
 ] as const;

@@ -1,20 +1,8 @@
 import { z } from 'zod';
 
 export const loginSchema = z.object({
-  email: z.string().email('Geçerli bir e-posta adresi giriniz'),
+  tc: z.string().length(11, 'TC kimlik numarası 11 haneli olmalıdır'),
   password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır'),
-});
-
-export const registerSchema = z.object({
-  fullName: z.string().min(2, 'Ad soyad en az 2 karakter olmalıdır'),
-  email: z.string().email('Geçerli bir e-posta adresi giriniz'),
-  phone: z.string().min(10, 'Geçerli bir telefon numarası giriniz'),
-  password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır'),
-  confirmPassword: z.string().min(6, 'Şifre tekrarı en az 6 karakter olmalıdır'),
-  activationCode: z.string().min(10, 'Geçerli bir aktivasyon kodu giriniz'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Şifreler eşleşmiyor',
-  path: ['confirmPassword'],
 });
 
 export const schoolSchema = z.object({
@@ -42,23 +30,14 @@ export const evaluationSchema = z.object({
   comment: z.string().min(1, 'Yorum giriniz'),
 });
 
-export const activationCodeSchema = z.object({
-  role: z.enum(['student', 'parent', 'teacher']),
-  schoolId: z.string().min(1, 'Kurum seçiniz'),
-  classId: z.string().min(1, 'Sınıf seçiniz'),
-  expireDays: z.number().min(1).max(365),
-});
-
 export const profileSchema = z.object({
   fullName: z.string().min(2, 'Ad soyad en az 2 karakter olmalıdır'),
   phone: z.string().min(10, 'Geçerli bir telefon numarası giriniz'),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
-export type RegisterFormData = z.infer<typeof registerSchema>;
 export type SchoolFormData = z.infer<typeof schoolSchema>;
 export type ClassFormData = z.infer<typeof classSchema>;
 export type ExamResultFormData = z.infer<typeof examResultSchema>;
 export type EvaluationFormData = z.infer<typeof evaluationSchema>;
-export type ActivationCodeFormData = z.infer<typeof activationCodeSchema>;
 export type ProfileFormData = z.infer<typeof profileSchema>;

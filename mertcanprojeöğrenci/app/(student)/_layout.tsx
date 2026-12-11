@@ -9,6 +9,7 @@ const MENU_ITEMS: DrawerItem[] = [
   { title: 'Panel', icon: '📊', route: '/(student)/dashboard' },
   { title: 'Sınavlar', icon: '📝', route: '/(student)/exams' },
   { title: 'Gelişim', icon: '📈', route: '/(student)/progress' },
+  { title: 'Sınıflarım', icon: '🏫', route: '/(student)/classes' },
   { title: 'Profil', icon: '👤', route: '/(student)/profile' },
 ];
 

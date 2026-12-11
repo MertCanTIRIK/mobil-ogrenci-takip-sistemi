@@ -40,6 +40,18 @@ export default function StudentProfileScreen() {
           </View>
         </Card>
 
+        {user?.studentCode && (
+          <Card>
+            <View style={styles.infoRow}>
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Öğrenci Kodu</Text>
+              <Text style={[styles.codeValue, { color: colors.secondary }]}>{user.studentCode}</Text>
+            </View>
+            <Text style={[styles.codeHint, { color: colors.textSecondary }]}>
+              Bu kodu velinize verin, kayıt olurken kullanacak.
+            </Text>
+          </Card>
+        )}
+
         <Card>
           <View style={styles.infoRow}>
             <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Telefon</Text>
@@ -49,7 +61,7 @@ export default function StudentProfileScreen() {
 
         <Card>
           <View style={styles.themeRow}>
-            <Text style={[styles.themeLabel, { color: colors.text }]}>🌙 Karanlık Mod</Text>
+            <Text style={[styles.themeLabel, { color: colors.text }]}>Karanlık Mod</Text>
             <Switch
               value={isDark}
               onValueChange={toggleTheme}
@@ -76,6 +88,8 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: 'row', justifyContent: 'space-between' },
   infoLabel: { fontSize: 14 },
   infoValue: { fontSize: 14, fontWeight: '600' },
+  codeValue: { fontSize: 16, fontWeight: '700', fontFamily: 'monospace' },
+  codeHint: { fontSize: 12, marginTop: 8, fontStyle: 'italic' },
   themeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   themeLabel: { fontSize: 16 },
   logoutBtn: { marginTop: 24, marginBottom: 40 },

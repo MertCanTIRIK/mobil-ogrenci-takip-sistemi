@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,37 +12,26 @@ import {
 import { useRouter } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { loginSchema, LoginFormData } from '../../src/validations';
 import { Button, Input, Card } from '../../src/components';
+import { UserRole } from '../../src/types';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { theme } = useTheme();
   const { colors } = theme;
   const { login, loading, error, clearError } = useAuthStore();
-  const [rememberMe, setRememberMe] = useState(false);
 
   const {
     control,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { tc: '', password: '' },
   });
-
-  useEffect(() => {
-    AsyncStorage.getItem('@last_email').then((email) => {
-      if (email) {
-        setValue('email', email);
-        setRememberMe(true);
-      }
-    });
-  }, []);
 
   useEffect(() => {
     if (error) {
@@ -51,31 +40,24 @@ export default function LoginScreen() {
     }
   }, [error]);
 
+  const redirectByRole = (role: UserRole) => {
+    switch (role) {
+      case 'admin': router.replace('/(admin)/dashboard'); break;
+      case 'manager': router.replace('/(manager)/dashboard'); break;
+      case 'teacher': router.replace('/(teacher)/dashboard'); break;
+      case 'hoca': router.replace('/(hoca)/dashboard'); break;
+      case 'parent': router.replace('/(parent)/dashboard'); break;
+      case 'student': router.replace('/(student)/dashboard'); break;
+    }
+  };
+
   const onSubmit = async (data: LoginFormData) => {
     try {
-      await login(data.email, data.password);
-      if (!rememberMe) {
-        await AsyncStorage.removeItem('@last_email');
-      }
+      const email = `${data.tc}@ogrenci.local`;
+      await login(email, data.password);
       const currentUser = useAuthStore.getState().user;
       if (currentUser) {
-        switch (currentUser.role) {
-          case 'admin':
-            router.replace('/(admin)/dashboard');
-            break;
-          case 'teacher':
-            router.replace('/(teacher)/dashboard');
-            break;
-          case 'parent':
-            router.replace('/(parent)/dashboard');
-            break;
-          case 'hoca':
-            router.replace('/(hoca)/dashboard');
-            break;
-          case 'student':
-            router.replace('/(student)/dashboard');
-            break;
-        }
+        redirectByRole(currentUser.role);
       }
     } catch {
       // error handled by store
@@ -109,16 +91,16 @@ export default function LoginScreen() {
 
           <Controller
             control={control}
-            name="email"
+            name="tc"
             render={({ field: { onChange, value } }) => (
               <Input
-                label="E-posta"
-                placeholder="ornek@email.com"
+                label="TC Kimlik No"
+                placeholder="12345678901"
                 value={value}
-                onChangeText={onChange}
-                error={errors.email?.message}
-                keyboardType="email-address"
-                autoCapitalize="none"
+                onChangeText={(text) => onChange(text.replace(/[^0-9]/g, ''))}
+                error={errors.tc?.message}
+                keyboardType="number-pad"
+                maxLength={11}
               />
             )}
           />
@@ -138,27 +120,7 @@ export default function LoginScreen() {
             )}
           />
 
-          <View style={styles.optionsRow}>
-            <TouchableOpacity
-              style={styles.rememberRow}
-              onPress={() => setRememberMe(!rememberMe)}
-            >
-              <View
-                style={[
-                  styles.checkbox,
-                  {
-                    borderColor: colors.border,
-                    backgroundColor: rememberMe ? colors.secondary : 'transparent',
-                  },
-                ]}
-              >
-                {rememberMe && <Text style={styles.checkmark}>✓</Text>}
-              </View>
-              <Text style={[styles.rememberText, { color: colors.textSecondary }]}>
-                Beni Hatırla
-              </Text>
-            </TouchableOpacity>
-
+          <View style={styles.forgotRow}>
             <TouchableOpacity onPress={handleForgotPassword}>
               <Text style={[styles.forgotText, { color: colors.secondary }]}>
                 Şifremi Unuttum
@@ -171,19 +133,6 @@ export default function LoginScreen() {
             onPress={handleSubmit(onSubmit)}
             loading={loading}
             variant="secondary"
-            style={styles.loginButton}
-          />
-
-          <View style={styles.divider}>
-            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-            <Text style={[styles.dividerText, { color: colors.textSecondary }]}>veya</Text>
-            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-          </View>
-
-          <Button
-            title="Aktivasyon Kodu ile Kayıt Ol"
-            onPress={() => router.push('/(auth)/register')}
-            variant="outline"
           />
         </Card>
       </ScrollView>
@@ -225,51 +174,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     textAlign: 'center',
   },
-  optionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  forgotRow: {
+    alignItems: 'flex-end',
     marginBottom: 20,
-  },
-  rememberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-  },
-  checkmark: {
-    color: '#FFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  rememberText: {
-    fontSize: 14,
   },
   forgotText: {
     fontSize: 14,
     fontWeight: '600',
-  },
-  loginButton: {
-    marginBottom: 16,
-  },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-  },
-  dividerText: {
-    marginHorizontal: 12,
-    fontSize: 13,
   },
 });

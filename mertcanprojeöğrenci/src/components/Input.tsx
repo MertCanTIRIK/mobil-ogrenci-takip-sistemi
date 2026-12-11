@@ -23,6 +23,7 @@ interface InputProps {
   editable?: boolean;
   style?: ViewStyle;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  maxLength?: number;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -38,6 +39,7 @@ export const Input: React.FC<InputProps> = ({
   editable = true,
   style,
   autoCapitalize = 'none',
+  maxLength,
 }) => {
   const { theme } = useTheme();
   const { colors, borderRadius } = theme;
@@ -72,6 +74,7 @@ export const Input: React.FC<InputProps> = ({
           numberOfLines={numberOfLines}
           editable={editable}
           autoCapitalize={autoCapitalize}
+          maxLength={maxLength}
         />
         {secureTextEntry && (
           <TouchableOpacity

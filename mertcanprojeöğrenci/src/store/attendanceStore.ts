@@ -16,13 +16,14 @@ interface AttendanceState {
   records: Attendance[];
   loading: boolean;
   error: string | null;
-  fetchAttendance: (classId: string, date: string) => Promise<void>;
+  fetchAttendance: (schoolId: string, date: string, yoklamaType: string) => Promise<void>;
   saveAttendance: (
-    classId: string,
+    schoolId: string,
     date: string,
     studentId: string,
     status: AttendanceStatus,
-    markedBy: string
+    markedBy: string,
+    yoklamaType: string
   ) => Promise<void>;
 }
 
@@ -31,13 +32,14 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
   loading: false,
   error: null,
 
-  fetchAttendance: async (classId, date) => {
+  fetchAttendance: async (schoolId, date, yoklamaType) => {
     set({ loading: true, error: null });
     try {
       const q = query(
         collection(db, COLLECTIONS.ATTENDANCE),
-        where('classId', '==', classId),
-        where('date', '==', date)
+        where('schoolId', '==', schoolId),
+        where('date', '==', date),
+        where('yoklamaType', '==', yoklamaType)
       );
       const snapshot = await getDocs(q);
       const records = snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Attendance));
@@ -48,32 +50,28 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
     }
   },
 
-  saveAttendance: async (classId, date, studentId, status, markedBy) => {
+  saveAttendance: async (schoolId, date, studentId, status, markedBy, yoklamaType) => {
     set({ loading: true, error: null });
     try {
-      const docId = `${classId}_${studentId}_${date}`;
-      await setDoc(doc(db, COLLECTIONS.ATTENDANCE, docId), {
-        classId,
+      const docId = `${schoolId}_${studentId}_${date}_${yoklamaType}`;
+
+      const data = {
+        schoolId,
         studentId,
         date,
         status,
         markedBy,
+        yoklamaType,
         createdAt: Timestamp.now(),
-      });
+      };
+
+      await setDoc(doc(db, COLLECTIONS.ATTENDANCE, docId), data);
 
       set((state) => {
         const existing = state.records.findIndex(
-          (r) => r.studentId === studentId && r.date === date
+          (r) => r.studentId === studentId && r.yoklamaType === yoklamaType
         );
-        const newRecord: Attendance = {
-          id: docId,
-          classId,
-          studentId,
-          date,
-          status,
-          markedBy,
-          createdAt: Timestamp.now(),
-        };
+        const newRecord: Attendance = { id: docId, ...data };
         if (existing >= 0) {
           const updated = [...state.records];
           updated[existing] = newRecord;

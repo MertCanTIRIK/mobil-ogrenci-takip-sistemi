@@ -7,7 +7,6 @@ import {
   Alert,
   RefreshControl,
   TouchableOpacity,
-  FlatList,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -18,14 +17,13 @@ import {
   doc,
   getDoc,
   updateDoc,
-  deleteDoc,
   arrayUnion,
   arrayRemove,
 } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { COLLECTIONS } from '../../src/constants';
-import { Student, User, Teacher } from '../../src/types';
+import { Student, User, Class } from '../../src/types';
 import {
   Card,
   Button,
@@ -46,7 +44,6 @@ interface StudentWithUser {
 }
 
 interface TeacherInfo {
-  teacherDocId: string;
   userId: string;
   fullName: string;
   email: string;
@@ -69,31 +66,51 @@ export default function ClassDetailScreen() {
     schoolId: string;
   }>();
 
+  const [classType, setClassType] = useState<string>('akademik');
   const [students, setStudents] = useState<StudentWithUser[]>([]);
   const [teachers, setTeachers] = useState<TeacherInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Modal durumları
   const [studentModalVisible, setStudentModalVisible] = useState(false);
   const [teacherModalVisible, setTeacherModalVisible] = useState(false);
   const [availableStudents, setAvailableStudents] = useState<AvailableUser[]>([]);
   const [availableTeachers, setAvailableTeachers] = useState<AvailableUser[]>([]);
   const [modalLoading, setModalLoading] = useState(false);
 
+  const isAkademik = classType === 'akademik';
+  const teacherRole = isAkademik ? 'teacher' : 'hoca';
+  const teacherLabel = isAkademik ? 'Öğretmen' : 'Hoca';
+
   const fetchData = useCallback(async () => {
     if (!params.classId) return;
     try {
+      // Sınıf tipini al
+      const classDoc = await getDoc(doc(db, COLLECTIONS.CLASSES, params.classId));
+      if (classDoc.exists()) {
+        const classData = classDoc.data() as Class;
+        setClassType(classData.type || 'akademik');
+      }
+
       // Sınıftaki öğrencileri getir
       const studentsSnap = await getDocs(
-        query(
-          collection(db, COLLECTIONS.STUDENTS),
-          where('classId', '==', params.classId)
-        )
+        query(collection(db, COLLECTIONS.STUDENTS), where('classId', '==', params.classId))
       );
 
+      // classIds array'inde olan öğrencileri de getir
+      const studentsSnap2 = await getDocs(collection(db, COLLECTIONS.STUDENTS));
+      const allStudentDocs = [...studentsSnap.docs];
+      for (const d of studentsSnap2.docs) {
+        const data = d.data();
+        if (data.classIds && Array.isArray(data.classIds) && data.classIds.includes(params.classId)) {
+          if (!allStudentDocs.find((existing) => existing.id === d.id)) {
+            allStudentDocs.push(d);
+          }
+        }
+      }
+
       const studentList: StudentWithUser[] = [];
-      for (const d of studentsSnap.docs) {
+      for (const d of allStudentDocs) {
         const studentData = d.data() as Student;
         const userDoc = await getDoc(doc(db, COLLECTIONS.USERS, studentData.userId));
         if (userDoc.exists()) {
@@ -109,18 +126,18 @@ export default function ClassDetailScreen() {
       }
       setStudents(studentList);
 
-      // Sınıftaki hocaları getir
-      const teachersSnap = await getDocs(
-        query(collection(db, COLLECTIONS.USERS), where('role', '==', 'teacher'))
+      // Sınıftaki öğretmen/hocaları getir (classIds array üzerinden)
+      const role = classDoc.exists() && (classDoc.data() as Class).type === 'dini' ? 'hoca' : 'teacher';
+      const usersSnap = await getDocs(
+        query(collection(db, COLLECTIONS.USERS), where('role', '==', role))
       );
 
       const teacherList: TeacherInfo[] = [];
-      for (const d of teachersSnap.docs) {
+      for (const d of usersSnap.docs) {
         const userData = d.data() as User;
-        // Hoca bu sınıfa atanmış mı kontrol et
-        if (userData.classId === params.classId) {
+        const userClassIds = userData.classIds || (userData.classId ? [userData.classId] : []);
+        if (userClassIds.includes(params.classId)) {
           teacherList.push({
-            teacherDocId: d.id,
             userId: d.id,
             fullName: userData.fullName,
             email: userData.email,
@@ -128,30 +145,6 @@ export default function ClassDetailScreen() {
           });
         }
       }
-
-      // teachers koleksiyonundan da kontrol et
-      const teacherDocsSnap = await getDocs(collection(db, COLLECTIONS.TEACHERS));
-      for (const d of teacherDocsSnap.docs) {
-        const tData = d.data() as Teacher;
-        if (tData.classIds?.includes(params.classId)) {
-          // Zaten listede yoksa ekle
-          const exists = teacherList.some((t) => t.userId === tData.userId);
-          if (!exists) {
-            const userDoc = await getDoc(doc(db, COLLECTIONS.USERS, tData.userId));
-            if (userDoc.exists()) {
-              const userData = userDoc.data() as User;
-              teacherList.push({
-                teacherDocId: d.id,
-                userId: tData.userId,
-                fullName: userData.fullName,
-                email: userData.email,
-                profilePhoto: userData.profilePhoto,
-              });
-            }
-          }
-        }
-      }
-
       setTeachers(teacherList);
     } catch {
       // silent
@@ -165,26 +158,18 @@ export default function ClassDetailScreen() {
     fetchData();
   }, [fetchData]);
 
-  // Eklenebilecek öğrencileri getir (henüz bu sınıfta olmayan)
   const fetchAvailableStudents = async () => {
     setModalLoading(true);
     try {
-      // Okulda olan ama başka sınıfta veya sınıfsız öğrenciler
       const usersSnap = await getDocs(
         query(collection(db, COLLECTIONS.USERS), where('role', '==', 'student'))
       );
-
       const currentStudentIds = students.map((s) => s.userId);
       const available: AvailableUser[] = [];
-
       for (const d of usersSnap.docs) {
         if (!currentStudentIds.includes(d.id)) {
           const userData = d.data() as User;
-          available.push({
-            id: d.id,
-            fullName: userData.fullName,
-            email: userData.email,
-          });
+          available.push({ id: d.id, fullName: userData.fullName, email: userData.email });
         }
       }
       setAvailableStudents(available);
@@ -195,56 +180,37 @@ export default function ClassDetailScreen() {
     }
   };
 
-  // Eklenebilecek hocaları getir
   const fetchAvailableTeachers = async () => {
     setModalLoading(true);
     try {
       const usersSnap = await getDocs(
-        query(collection(db, COLLECTIONS.USERS), where('role', '==', 'teacher'))
+        query(collection(db, COLLECTIONS.USERS), where('role', '==', teacherRole))
       );
-
       const currentTeacherIds = teachers.map((t) => t.userId);
       const available: AvailableUser[] = [];
-
       for (const d of usersSnap.docs) {
         if (!currentTeacherIds.includes(d.id)) {
           const userData = d.data() as User;
-          available.push({
-            id: d.id,
-            fullName: userData.fullName,
-            email: userData.email,
-          });
+          available.push({ id: d.id, fullName: userData.fullName, email: userData.email });
         }
       }
       setAvailableTeachers(available);
     } catch {
-      Alert.alert('Hata', 'Hocalar yüklenemedi');
+      Alert.alert('Hata', `${teacherLabel}lar yüklenemedi`);
     } finally {
       setModalLoading(false);
     }
   };
 
-  // Öğrenci sınıfa ekle
   const addStudentToClass = async (userId: string) => {
     try {
-      // students koleksiyonunda classId güncelle
-      const studentsSnap = await getDocs(
-        query(collection(db, COLLECTIONS.STUDENTS), where('userId', '==', userId))
-      );
-
-      if (!studentsSnap.empty) {
-        await updateDoc(doc(db, COLLECTIONS.STUDENTS, studentsSnap.docs[0].id), {
-          classId: params.classId,
-          schoolId: params.schoolId,
-        });
-      }
-
-      // users koleksiyonunda da classId güncelle
-      await updateDoc(doc(db, COLLECTIONS.USERS, userId), {
-        classId: params.classId,
-        schoolId: params.schoolId,
+      await updateDoc(doc(db, COLLECTIONS.STUDENTS, userId), {
+        classIds: arrayUnion(params.classId),
       });
-
+      await updateDoc(doc(db, COLLECTIONS.USERS, userId), {
+        classIds: arrayUnion(params.classId),
+        schoolIds: arrayUnion(params.schoolId),
+      });
       setStudentModalVisible(false);
       Alert.alert('Başarılı', 'Öğrenci sınıfa eklendi');
       fetchData();
@@ -253,34 +219,20 @@ export default function ClassDetailScreen() {
     }
   };
 
-  // Hoca sınıfa ekle
   const addTeacherToClass = async (userId: string) => {
     try {
-      // teachers koleksiyonunda classIds dizisine ekle
-      const teacherDocsSnap = await getDocs(
-        query(collection(db, COLLECTIONS.TEACHERS), where('userId', '==', userId))
-      );
-
-      if (!teacherDocsSnap.empty) {
-        await updateDoc(doc(db, COLLECTIONS.TEACHERS, teacherDocsSnap.docs[0].id), {
-          classIds: arrayUnion(params.classId),
-        });
-      }
-
-      // users koleksiyonunda da classId güncelle
       await updateDoc(doc(db, COLLECTIONS.USERS, userId), {
-        classId: params.classId,
+        classIds: arrayUnion(params.classId),
+        schoolIds: arrayUnion(params.schoolId),
       });
-
       setTeacherModalVisible(false);
-      Alert.alert('Başarılı', 'Hoca sınıfa eklendi');
+      Alert.alert('Başarılı', `${teacherLabel} sınıfa eklendi`);
       fetchData();
     } catch {
-      Alert.alert('Hata', 'Hoca eklenemedi');
+      Alert.alert('Hata', `${teacherLabel} eklenemedi`);
     }
   };
 
-  // Öğrenci sınıftan çıkar
   const removeStudent = (student: StudentWithUser) => {
     Alert.alert(
       'Öğrenci Çıkar',
@@ -293,10 +245,10 @@ export default function ClassDetailScreen() {
           onPress: async () => {
             try {
               await updateDoc(doc(db, COLLECTIONS.STUDENTS, student.studentId), {
-                classId: '',
+                classIds: arrayRemove(params.classId),
               });
               await updateDoc(doc(db, COLLECTIONS.USERS, student.userId), {
-                classId: '',
+                classIds: arrayRemove(params.classId),
               });
               fetchData();
             } catch {
@@ -308,11 +260,10 @@ export default function ClassDetailScreen() {
     );
   };
 
-  // Hoca sınıftan çıkar
   const removeTeacher = (teacher: TeacherInfo) => {
     Alert.alert(
-      'Hoca Çıkar',
-      `"${teacher.fullName}" hocasını bu sınıftan çıkarmak istiyor musunuz?`,
+      `${teacherLabel} Çıkar`,
+      `"${teacher.fullName}" ${teacherLabel.toLowerCase()}sını bu sınıftan çıkarmak istiyor musunuz?`,
       [
         { text: 'İptal', style: 'cancel' },
         {
@@ -320,25 +271,12 @@ export default function ClassDetailScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              // teachers koleksiyonundan classId'yi kaldır
-              const teacherDocsSnap = await getDocs(
-                query(
-                  collection(db, COLLECTIONS.TEACHERS),
-                  where('userId', '==', teacher.userId)
-                )
-              );
-              if (!teacherDocsSnap.empty) {
-                await updateDoc(
-                  doc(db, COLLECTIONS.TEACHERS, teacherDocsSnap.docs[0].id),
-                  { classIds: arrayRemove(params.classId) }
-                );
-              }
               await updateDoc(doc(db, COLLECTIONS.USERS, teacher.userId), {
-                classId: '',
+                classIds: arrayRemove(params.classId),
               });
               fetchData();
             } catch {
-              Alert.alert('Hata', 'Hoca çıkarılamadı');
+              Alert.alert('Hata', `${teacherLabel} çıkarılamadı`);
             }
           },
         },
@@ -348,38 +286,30 @@ export default function ClassDetailScreen() {
 
   if (loading) return <Loading message="Sınıf bilgileri yükleniyor..." />;
 
+  const typeBadge = isAkademik ? '📚 Akademik' : '🕌 Dini';
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header
         title={params.className || 'Sınıf Detay'}
-        subtitle={`${students.length} öğrenci · ${teachers.length} hoca`}
+        subtitle={`${typeBadge} · ${students.length} öğrenci · ${teachers.length} ${teacherLabel.toLowerCase()}`}
         onBack={() => router.back()}
       />
 
       <ScrollView
         style={styles.scroll}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              fetchData();
-            }}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} />
         }
       >
-        {/* HOCALAR */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              👩‍🏫 Hocalar ({teachers.length})
+              {isAkademik ? '👩‍🏫' : '🕌'} {teacherLabel}lar ({teachers.length})
             </Text>
             <Button
-              title="+ Hoca Ekle"
-              onPress={() => {
-                fetchAvailableTeachers();
-                setTeacherModalVisible(true);
-              }}
+              title={`+ ${teacherLabel} Ekle`}
+              onPress={() => { fetchAvailableTeachers(); setTeacherModalVisible(true); }}
               variant="secondary"
               style={styles.sectionBtn}
             />
@@ -388,7 +318,7 @@ export default function ClassDetailScreen() {
           {teachers.length === 0 ? (
             <Card>
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                Bu sınıfa henüz hoca atanmamış
+                Bu sınıfa henüz {teacherLabel.toLowerCase()} atanmamış
               </Text>
             </Card>
           ) : (
@@ -397,12 +327,8 @@ export default function ClassDetailScreen() {
                 <View style={styles.personRow}>
                   <Avatar name={t.fullName} uri={t.profilePhoto} size={40} />
                   <View style={styles.personInfo}>
-                    <Text style={[styles.personName, { color: colors.text }]}>
-                      {t.fullName}
-                    </Text>
-                    <Text style={[styles.personEmail, { color: colors.textSecondary }]}>
-                      {t.email}
-                    </Text>
+                    <Text style={[styles.personName, { color: colors.text }]}>{t.fullName}</Text>
+                    <Text style={[styles.personEmail, { color: colors.textSecondary }]}>{t.email}</Text>
                   </View>
                   <TouchableOpacity onPress={() => removeTeacher(t)} style={styles.removeBtn}>
                     <Text style={{ fontSize: 16 }}>✕</Text>
@@ -413,7 +339,6 @@ export default function ClassDetailScreen() {
           )}
         </View>
 
-        {/* ÖĞRENCİLER */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -421,10 +346,7 @@ export default function ClassDetailScreen() {
             </Text>
             <Button
               title="+ Öğrenci Ekle"
-              onPress={() => {
-                fetchAvailableStudents();
-                setStudentModalVisible(true);
-              }}
+              onPress={() => { fetchAvailableStudents(); setStudentModalVisible(true); }}
               variant="secondary"
               style={styles.sectionBtn}
             />
@@ -442,12 +364,8 @@ export default function ClassDetailScreen() {
                 <View style={styles.personRow}>
                   <Avatar name={s.fullName} uri={s.profilePhoto} size={40} />
                   <View style={styles.personInfo}>
-                    <Text style={[styles.personName, { color: colors.text }]}>
-                      {s.fullName}
-                    </Text>
-                    <Text style={[styles.personEmail, { color: colors.textSecondary }]}>
-                      {s.email}
-                    </Text>
+                    <Text style={[styles.personName, { color: colors.text }]}>{s.fullName}</Text>
+                    <Text style={[styles.personEmail, { color: colors.textSecondary }]}>{s.email}</Text>
                   </View>
                   <TouchableOpacity onPress={() => removeStudent(s)} style={styles.removeBtn}>
                     <Text style={{ fontSize: 16 }}>✕</Text>
@@ -461,12 +379,7 @@ export default function ClassDetailScreen() {
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      {/* ÖĞRENCİ EKLEME MODALI */}
-      <Modal
-        visible={studentModalVisible}
-        onClose={() => setStudentModalVisible(false)}
-        title="Öğrenci Ekle"
-      >
+      <Modal visible={studentModalVisible} onClose={() => setStudentModalVisible(false)} title="Öğrenci Ekle">
         {modalLoading ? (
           <Loading />
         ) : availableStudents.length === 0 ? (
@@ -482,12 +395,8 @@ export default function ClassDetailScreen() {
                 onPress={() => addStudentToClass(s.id)}
               >
                 <View style={styles.availableInfo}>
-                  <Text style={[styles.availableName, { color: colors.text }]}>
-                    {s.fullName}
-                  </Text>
-                  <Text style={[styles.availableEmail, { color: colors.textSecondary }]}>
-                    {s.email}
-                  </Text>
+                  <Text style={[styles.availableName, { color: colors.text }]}>{s.fullName}</Text>
+                  <Text style={[styles.availableEmail, { color: colors.textSecondary }]}>{s.email}</Text>
                 </View>
                 <Text style={[styles.addIcon, { color: colors.secondary }]}>+</Text>
               </TouchableOpacity>
@@ -496,17 +405,12 @@ export default function ClassDetailScreen() {
         )}
       </Modal>
 
-      {/* HOCA EKLEME MODALI */}
-      <Modal
-        visible={teacherModalVisible}
-        onClose={() => setTeacherModalVisible(false)}
-        title="Hoca Ekle"
-      >
+      <Modal visible={teacherModalVisible} onClose={() => setTeacherModalVisible(false)} title={`${teacherLabel} Ekle`}>
         {modalLoading ? (
           <Loading />
         ) : availableTeachers.length === 0 ? (
           <Text style={[styles.emptyText, { color: colors.textSecondary, paddingVertical: 20 }]}>
-            Eklenebilecek hoca bulunamadı
+            Eklenebilecek {teacherLabel.toLowerCase()} bulunamadı
           </Text>
         ) : (
           <ScrollView style={{ maxHeight: 300 }}>
@@ -517,12 +421,8 @@ export default function ClassDetailScreen() {
                 onPress={() => addTeacherToClass(t.id)}
               >
                 <View style={styles.availableInfo}>
-                  <Text style={[styles.availableName, { color: colors.text }]}>
-                    {t.fullName}
-                  </Text>
-                  <Text style={[styles.availableEmail, { color: colors.textSecondary }]}>
-                    {t.email}
-                  </Text>
+                  <Text style={[styles.availableName, { color: colors.text }]}>{t.fullName}</Text>
+                  <Text style={[styles.availableEmail, { color: colors.textSecondary }]}>{t.email}</Text>
                 </View>
                 <Text style={[styles.addIcon, { color: colors.secondary }]}>+</Text>
               </TouchableOpacity>

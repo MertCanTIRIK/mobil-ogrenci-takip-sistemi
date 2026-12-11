@@ -6,18 +6,14 @@ import {
   where,
   doc,
   deleteDoc,
-  getDoc,
+  QueryConstraint,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { Student, User } from '../types';
+import { User } from '../types';
 import { COLLECTIONS } from '../constants';
 
-interface StudentWithUser extends Student {
-  user?: User;
-}
-
 interface StudentState {
-  students: StudentWithUser[];
+  students: User[];
   loading: boolean;
   error: string | null;
   fetchStudents: (schoolId?: string, classId?: string) => Promise<void>;
@@ -33,28 +29,15 @@ export const useStudentStore = create<StudentState>((set) => ({
   fetchStudents: async (schoolId, classId) => {
     set({ loading: true, error: null });
     try {
-      const constraints = [];
+      const constraints: QueryConstraint[] = [where('role', '==', 'student')];
       if (schoolId) constraints.push(where('schoolId', '==', schoolId));
-      if (classId) constraints.push(where('classId', '==', classId));
+      if (classId) constraints.push(where('classIds', 'array-contains', classId));
 
-      const q = query(collection(db, COLLECTIONS.STUDENTS), ...constraints);
+      const q = query(collection(db, COLLECTIONS.USERS), ...constraints);
       const snapshot = await getDocs(q);
-      const students: StudentWithUser[] = [];
-
-      for (const d of snapshot.docs) {
-        const student = { id: d.id, ...d.data() } as Student;
-        const userDoc = await getDoc(doc(db, COLLECTIONS.USERS, student.userId));
-        students.push({
-          ...student,
-          user: userDoc.exists() ? ({ id: userDoc.id, ...userDoc.data() } as User) : undefined,
-        });
-      }
-
-      students.sort((a, b) => {
-        const aTime = a.createdAt?.toMillis?.() ?? 0;
-        const bTime = b.createdAt?.toMillis?.() ?? 0;
-        return bTime - aTime;
-      });
+      const students = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as User))
+        .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
 
       set({ students, loading: false });
     } catch (error: unknown) {
@@ -67,20 +50,14 @@ export const useStudentStore = create<StudentState>((set) => ({
     set({ loading: true, error: null });
     try {
       const q = query(
-        collection(db, COLLECTIONS.STUDENTS),
+        collection(db, COLLECTIONS.USERS),
+        where('role', '==', 'student'),
         where('parentId', '==', parentId)
       );
       const snapshot = await getDocs(q);
-      const students: StudentWithUser[] = [];
-
-      for (const d of snapshot.docs) {
-        const student = { id: d.id, ...d.data() } as Student;
-        const userDoc = await getDoc(doc(db, COLLECTIONS.USERS, student.userId));
-        students.push({
-          ...student,
-          user: userDoc.exists() ? ({ id: userDoc.id, ...userDoc.data() } as User) : undefined,
-        });
-      }
+      const students = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() } as User))
+        .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
 
       set({ students, loading: false });
     } catch (error: unknown) {
@@ -92,7 +69,7 @@ export const useStudentStore = create<StudentState>((set) => ({
   deleteStudent: async (id) => {
     set({ loading: true, error: null });
     try {
-      await deleteDoc(doc(db, COLLECTIONS.STUDENTS, id));
+      await deleteDoc(doc(db, COLLECTIONS.USERS, id));
       set((state) => ({
         students: state.students.filter((s) => s.id !== id),
         loading: false,

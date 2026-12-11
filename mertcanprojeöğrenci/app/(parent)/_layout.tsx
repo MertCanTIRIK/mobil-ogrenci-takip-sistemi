@@ -8,7 +8,9 @@ import { DrawerMenu, DrawerItem } from '../../src/components';
 const MENU_ITEMS: DrawerItem[] = [
   { title: 'Panel', icon: '📊', route: '/(parent)/dashboard' },
   { title: 'Sınavlar', icon: '📝', route: '/(parent)/exams' },
-  { title: 'Raporlar', icon: '📈', route: '/(parent)/reports' },
+  { title: 'Yoklama', icon: '📋', route: '/(parent)/attendance' },
+  { title: 'Gelişim', icon: '📈', route: '/(parent)/evaluations' },
+  { title: 'Sınıflar', icon: '🏫', route: '/(parent)/classes' },
   { title: 'Profil', icon: '👤', route: '/(parent)/profile' },
 ];
 

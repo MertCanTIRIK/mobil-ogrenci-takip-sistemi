@@ -17,7 +17,7 @@ export default function StudentsScreen() {
   }, []);
 
   const filtered = students.filter((s) =>
-    (s.user?.fullName || '').toLowerCase().includes(search.toLowerCase())
+    s.fullName.toLowerCase().includes(search.toLowerCase())
   );
 
   const handleDelete = (id: string, name: string) => {
@@ -44,13 +44,13 @@ export default function StudentsScreen() {
             renderItem={({ item }) => (
               <Card>
                 <View style={styles.row}>
-                  <Avatar name={item.user?.fullName || '?'} uri={item.user?.profilePhoto} />
+                  <Avatar name={item.fullName} uri={item.profilePhoto} />
                   <View style={styles.info}>
                     <Text style={[styles.name, { color: colors.text }]}>
-                      {item.user?.fullName}
+                      {item.fullName}
                     </Text>
                     <Text style={[styles.email, { color: colors.textSecondary }]}>
-                      {item.user?.email}
+                      {item.phone}
                     </Text>
                   </View>
                   <Badge label="Öğrenci" variant="info" />

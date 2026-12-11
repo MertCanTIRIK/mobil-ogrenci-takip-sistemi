@@ -36,7 +36,6 @@ export default function ExamsScreen() {
 
   useEffect(() => {
     if (user?.id) {
-      // Sadece kendi girdiği sınav sonuçlarını getir
       fetchExamResults(undefined, user.id);
     }
     fetchStudents();
@@ -44,27 +43,30 @@ export default function ExamsScreen() {
 
   const fetchStudents = async () => {
     if (!user) return;
-    try {
-      const q = query(
-        collection(db, COLLECTIONS.STUDENTS),
-        where('schoolId', '==', user.schoolId)
-      );
-      const snap = await getDocs(q);
-      const studentList: StudentOption[] = [];
-      for (const d of snap.docs) {
-        const student = d.data() as Student;
-        const userDoc = await getDocs(
-          query(collection(db, COLLECTIONS.USERS), where('__name__', '==', student.userId))
-        );
-        if (!userDoc.empty) {
-          const userData = userDoc.docs[0].data() as User;
-          studentList.push({ id: d.id, name: userData.fullName });
+    const classIds = user.classIds || (user.classId ? [user.classId] : []);
+    const studentList: StudentOption[] = [];
+
+    for (const cid of classIds) {
+      try {
+        const q = query(collection(db, COLLECTIONS.STUDENTS), where('classId', '==', cid));
+        const snap = await getDocs(q);
+        for (const d of snap.docs) {
+          if (studentList.find((s) => s.id === d.id)) continue;
+          const student = d.data() as Student;
+          const userDoc = await getDocs(
+            query(collection(db, COLLECTIONS.USERS), where('__name__', '==', student.userId))
+          );
+          if (!userDoc.empty) {
+            const userData = userDoc.docs[0].data() as User;
+            studentList.push({ id: d.id, name: userData.fullName });
+          }
         }
+      } catch {
+        // silent
       }
-      setStudents(studentList);
-    } catch {
-      // silent
     }
+
+    setStudents(studentList);
   };
 
   const handleSave = async () => {

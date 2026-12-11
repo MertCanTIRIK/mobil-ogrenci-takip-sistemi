@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Alert, ScrollView } from 'react-native';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs, query, where, doc, getDoc } from 'firebase/firestore';
 import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { useExamStore } from '../../src/store/examStore';
 import { COLLECTIONS, RELIGIOUS_SUBJECTS } from '../../src/constants';
-import { Student, User } from '../../src/types';
+import { Student, User, Class } from '../../src/types';
 import { Card, Button, Input, Modal, Header, EmptyState, Loading } from '../../src/components';
 import { useDrawer } from '../../src/context/DrawerContext';
 
@@ -33,36 +33,37 @@ export default function HocaExamsScreen() {
 
   useEffect(() => {
     if (user?.id) {
-      // Sadece kendi girdiği dini ders sonuçlarını getir
       fetchReligiousResults(undefined, user.id);
     }
     fetchStudents();
   }, []);
 
   const fetchStudents = async () => {
-    if (!user?.classId) return;
-    try {
-      // Sadece kendi sınıfındaki öğrencileri getir
-      const q = query(
-        collection(db, COLLECTIONS.STUDENTS),
-        where('classId', '==', user.classId)
-      );
-      const snap = await getDocs(q);
-      const studentList: StudentOption[] = [];
-      for (const d of snap.docs) {
-        const student = d.data() as Student;
-        const userDoc = await getDocs(
-          query(collection(db, COLLECTIONS.USERS), where('__name__', '==', student.userId))
-        );
-        if (!userDoc.empty) {
-          const userData = userDoc.docs[0].data() as User;
-          studentList.push({ id: d.id, name: userData.fullName });
+    if (!user) return;
+    const classIds = user.classIds || (user.classId ? [user.classId] : []);
+    const studentList: StudentOption[] = [];
+
+    for (const cid of classIds) {
+      try {
+        const q = query(collection(db, COLLECTIONS.STUDENTS), where('classId', '==', cid));
+        const snap = await getDocs(q);
+        for (const d of snap.docs) {
+          if (studentList.find((s) => s.id === d.id)) continue;
+          const student = d.data() as Student;
+          const userDoc = await getDocs(
+            query(collection(db, COLLECTIONS.USERS), where('__name__', '==', student.userId))
+          );
+          if (!userDoc.empty) {
+            const userData = userDoc.docs[0].data() as User;
+            studentList.push({ id: d.id, name: userData.fullName });
+          }
         }
+      } catch {
+        // silent
       }
-      setStudents(studentList);
-    } catch {
-      // silent
     }
+
+    setStudents(studentList);
   };
 
   const handleSave = async () => {

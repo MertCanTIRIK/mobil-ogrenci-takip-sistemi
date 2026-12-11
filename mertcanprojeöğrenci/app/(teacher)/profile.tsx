@@ -3,9 +3,9 @@ import { View, Text, StyleSheet, ScrollView, Alert, Switch } from 'react-native'
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
-import { BRANSLAR } from '../../src/constants';
 import { Card, Header, Avatar, Button, Badge } from '../../src/components';
 import { useDrawer } from '../../src/context/DrawerContext';
+import { BRANSLAR } from '../../src/constants';
 
 export default function TeacherProfileScreen() {
   const { theme, isDark, toggleTheme } = useTheme();
@@ -13,7 +13,6 @@ export default function TeacherProfileScreen() {
   const router = useRouter();
   const { open: openDrawer } = useDrawer();
   const { user, logout } = useAuthStore();
-
   const bransLabel = BRANSLAR.find((b) => b.value === user?.brans)?.label || '';
 
   const handleLogout = () => {
@@ -40,11 +39,7 @@ export default function TeacherProfileScreen() {
             <Text style={[styles.name, { color: colors.text }]}>{user?.fullName}</Text>
             <Text style={[styles.email, { color: colors.textSecondary }]}>{user?.email}</Text>
             <Text style={[styles.role, { color: colors.secondary }]}>Öğretmen</Text>
-            {bransLabel ? (
-              <View style={styles.bransRow}>
-                <Badge label={`📚 ${bransLabel}`} variant="info" />
-              </View>
-            ) : null}
+            {bransLabel ? <Badge label={bransLabel} variant="info" /> : null}
           </View>
         </Card>
 
@@ -55,18 +50,16 @@ export default function TeacherProfileScreen() {
           </View>
         </Card>
 
-        {bransLabel ? (
-          <Card>
-            <View style={styles.infoRow}>
-              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Branş</Text>
-              <Text style={[styles.infoValue, { color: colors.text }]}>{bransLabel}</Text>
-            </View>
-          </Card>
-        ) : null}
+        <Card>
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Sınıf Sayısı</Text>
+            <Text style={[styles.infoValue, { color: colors.text }]}>{user?.classIds?.length || 0}</Text>
+          </View>
+        </Card>
 
         <Card>
           <View style={styles.themeRow}>
-            <Text style={[styles.themeLabel, { color: colors.text }]}>🌙 Karanlık Mod</Text>
+            <Text style={[styles.themeLabel, { color: colors.text }]}>Karanlık Mod</Text>
             <Switch
               value={isDark}
               onValueChange={toggleTheme}
@@ -86,11 +79,10 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16 },
   profileCard: { padding: 24 },
-  profileCenter: { alignItems: 'center' },
+  profileCenter: { alignItems: 'center', gap: 4 },
   name: { fontSize: 20, fontWeight: '700', marginTop: 12 },
-  email: { fontSize: 14, marginTop: 4 },
-  role: { fontSize: 14, fontWeight: '600', marginTop: 4 },
-  bransRow: { marginTop: 8, flexDirection: 'row' },
+  email: { fontSize: 14 },
+  role: { fontSize: 14, fontWeight: '600' },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between' },
   infoLabel: { fontSize: 14 },
   infoValue: { fontSize: 14, fontWeight: '600' },

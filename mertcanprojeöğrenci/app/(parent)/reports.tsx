@@ -5,10 +5,10 @@ import { db } from '../../src/firebase/config';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLLECTIONS, EVALUATION_LEVELS } from '../../src/constants';
-import { StudentEvaluation, ExamResult } from '../../src/types';
-import { Card, Header, EmptyState, Loading, Badge } from '../../src/components';
+import { StudentEvaluation, ExamResult, ReligiousExamResult } from '../../src/types';
+import { Card, Header, EmptyState, Loading, Badge, StatCard } from '../../src/components';
 import { formatDate, getEvaluationColor } from '../../src/utils/helpers';
-import { LineChart } from 'react-native-gifted-charts';
+import { LineChart, BarChart } from 'react-native-gifted-charts';
 import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function ParentReportsScreen() {
@@ -18,6 +18,7 @@ export default function ParentReportsScreen() {
   const user = useAuthStore((s) => s.user);
   const [evaluations, setEvaluations] = useState<StudentEvaluation[]>([]);
   const [exams, setExams] = useState<ExamResult[]>([]);
+  const [religiousExams, setReligiousExams] = useState<ReligiousExamResult[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,36 +34,27 @@ export default function ParentReportsScreen() {
         }
         const studentId = studentsSnap.docs[0].id;
 
-        const [evalsSnap, examsSnap] = await Promise.all([
-          getDocs(
-            query(
-              collection(db, COLLECTIONS.STUDENT_EVALUATIONS),
-              where('studentId', '==', studentId)
-            )
-          ),
-          getDocs(
-            query(
-              collection(db, COLLECTIONS.EXAM_RESULTS),
-              where('studentId', '==', studentId)
-            )
-          ),
+        const [evalsSnap, examsSnap, relSnap] = await Promise.all([
+          getDocs(query(collection(db, COLLECTIONS.STUDENT_EVALUATIONS), where('studentId', '==', studentId))),
+          getDocs(query(collection(db, COLLECTIONS.EXAM_RESULTS), where('studentId', '==', studentId))),
+          getDocs(query(collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS), where('studentId', '==', studentId))),
         ]);
-        const evs = evalsSnap.docs
-          .map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation))
-          .sort((a, b) => {
-            const aTime = a.createdAt?.toMillis?.() ?? 0;
-            const bTime = b.createdAt?.toMillis?.() ?? 0;
-            return bTime - aTime;
-          });
-        const exs = examsSnap.docs
-          .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
-          .sort((a, b) => {
-            const aTime = a.createdAt?.toMillis?.() ?? 0;
-            const bTime = b.createdAt?.toMillis?.() ?? 0;
-            return aTime - bTime;
-          });
-        setEvaluations(evs);
-        setExams(exs);
+
+        setEvaluations(
+          evalsSnap.docs
+            .map((d) => ({ id: d.id, ...d.data() } as StudentEvaluation))
+            .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0))
+        );
+        setExams(
+          examsSnap.docs
+            .map((d) => ({ id: d.id, ...d.data() } as ExamResult))
+            .sort((a, b) => (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0))
+        );
+        setReligiousExams(
+          relSnap.docs
+            .map((d) => ({ id: d.id, ...d.data() } as ReligiousExamResult))
+            .sort((a, b) => (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0))
+        );
       } catch {
         // silent
       } finally {
@@ -74,22 +66,48 @@ export default function ParentReportsScreen() {
 
   if (loading) return <Loading message="Raporlar yükleniyor..." />;
 
-  const lineData = exams.map((e) => ({
-    value: e.totalNet,
-    label: e.examName.slice(0, 4),
-  }));
+  const academicLineData = exams.map((e) => ({ value: e.totalNet, label: e.examName.slice(0, 4) }));
+  const religiousLineData = religiousExams.map((e) => ({ value: e.totalScore, label: e.examName.slice(0, 4) }));
+
+  const academicAvg = exams.length > 0 ? Math.round(exams.reduce((a, e) => a + e.totalNet, 0) / exams.length) : 0;
+  const religiousAvg = religiousExams.length > 0 ? Math.round(religiousExams.reduce((a, e) => a + e.totalScore, 0) / religiousExams.length) : 0;
+
+  const avgReligious = religiousExams.length > 0
+    ? {
+        kuran: Math.round(religiousExams.reduce((a, e) => a + e.kuran, 0) / religiousExams.length),
+        tecvid: Math.round(religiousExams.reduce((a, e) => a + e.tecvid, 0) / religiousExams.length),
+        diniBilgiler: Math.round(religiousExams.reduce((a, e) => a + e.diniBilgiler, 0) / religiousExams.length),
+        arapca: Math.round(religiousExams.reduce((a, e) => a + e.arapca, 0) / religiousExams.length),
+        siyer: Math.round(religiousExams.reduce((a, e) => a + e.siyer, 0) / religiousExams.length),
+      }
+    : null;
+
+  const religiousBarData = avgReligious
+    ? [
+        { value: avgReligious.kuran, label: 'Kuran', frontColor: '#0D9488' },
+        { value: avgReligious.tecvid, label: 'Tecvid', frontColor: '#7C3AED' },
+        { value: avgReligious.diniBilgiler, label: 'Dini B.', frontColor: '#EA580C' },
+        { value: avgReligious.arapca, label: 'Arapça', frontColor: '#2563EB' },
+        { value: avgReligious.siyer, label: 'Siyer', frontColor: '#DC2626' },
+      ]
+    : [];
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
       <Header title="Raporlar" onMenu={openDrawer} />
 
       <View style={styles.content}>
-        {lineData.length > 1 && (
+        <View style={styles.statsRow}>
+          <StatCard title="Akademik Ort." value={academicAvg} icon="📊" color="#2563EB" />
+          <StatCard title="Dini Ders Ort." value={religiousAvg} icon="🕌" color="#0D9488" />
+        </View>
+
+        {academicLineData.length > 1 && (
           <Card style={styles.chartCard}>
-            <Text style={[styles.chartTitle, { color: colors.text }]}>Başarı Gelişimi</Text>
+            <Text style={[styles.chartTitle, { color: colors.text }]}>Akademik Başarı Gelişimi</Text>
             <View style={{ alignItems: 'center' }}>
               <LineChart
-                data={lineData}
+                data={academicLineData}
                 width={280}
                 height={180}
                 color="#2563EB"
@@ -98,6 +116,46 @@ export default function ParentReportsScreen() {
                 hideRules
                 dataPointsColor="#2563EB"
                 curved
+                yAxisTextStyle={{ color: colors.textSecondary, fontSize: 11 }}
+                xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
+              />
+            </View>
+          </Card>
+        )}
+
+        {religiousLineData.length > 1 && (
+          <Card style={styles.chartCard}>
+            <Text style={[styles.chartTitle, { color: colors.text }]}>Dini Ders Puan Gelişimi</Text>
+            <View style={{ alignItems: 'center' }}>
+              <LineChart
+                data={religiousLineData}
+                width={280}
+                height={180}
+                color="#0D9488"
+                thickness={2}
+                noOfSections={5}
+                hideRules
+                dataPointsColor="#0D9488"
+                curved
+                yAxisTextStyle={{ color: colors.textSecondary, fontSize: 11 }}
+                xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
+              />
+            </View>
+          </Card>
+        )}
+
+        {religiousBarData.length > 0 && (
+          <Card style={styles.chartCard}>
+            <Text style={[styles.chartTitle, { color: colors.text }]}>Dini Ders Ortalamaları</Text>
+            <View style={{ alignItems: 'center' }}>
+              <BarChart
+                data={religiousBarData}
+                width={280}
+                barWidth={36}
+                spacing={16}
+                noOfSections={5}
+                hideRules
+                barBorderRadius={6}
                 yAxisTextStyle={{ color: colors.textSecondary, fontSize: 11 }}
                 xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
               />
@@ -144,6 +202,7 @@ export default function ParentReportsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16 },
+  statsRow: { flexDirection: 'row', marginBottom: 8, marginHorizontal: -4 },
   chartCard: { padding: 16, marginBottom: 16 },
   chartTitle: { fontSize: 16, fontWeight: '700', marginBottom: 16 },
   sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },

@@ -6,7 +6,7 @@ import { useTheme } from '../../src/theme/ThemeContext';
 import { useAuthStore } from '../../src/store/authStore';
 import { COLLECTIONS, SEVIYELER } from '../../src/constants';
 import { ReligiousExamResult, Class } from '../../src/types';
-import { StatCard, Card, Loading, Badge, Header } from '../../src/components';
+import { StatCard, Card, Loading, Header } from '../../src/components';
 import { useDrawer } from '../../src/context/DrawerContext';
 
 export default function HocaDashboard() {
@@ -14,7 +14,7 @@ export default function HocaDashboard() {
   const { colors } = theme;
   const user = useAuthStore((s) => s.user);
   const [studentCount, setStudentCount] = useState(0);
-  const [className, setClassName] = useState('');
+  const [classCount, setClassCount] = useState(0);
   const [recentResults, setRecentResults] = useState<ReligiousExamResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -25,41 +25,23 @@ export default function HocaDashboard() {
   const fetchData = useCallback(async () => {
     if (!user) return;
     try {
-      // Kendi sınıfının bilgilerini getir
-      const classPromise = user.classId
-        ? getDoc(doc(db, COLLECTIONS.CLASSES, user.classId))
-        : null;
+      const classIds = user.classIds || (user.classId ? [user.classId] : []);
+      setClassCount(classIds.length);
 
-      // Kendi sınıfındaki öğrencileri getir
-      const studentsPromise = user.classId
-        ? getDocs(query(collection(db, COLLECTIONS.STUDENTS), where('classId', '==', user.classId)))
-        : null;
+      let totalStudents = 0;
+      for (const cid of classIds) {
+        const snap = await getDocs(query(collection(db, COLLECTIONS.STUDENTS), where('classId', '==', cid)));
+        totalStudents += snap.size;
+      }
+      setStudentCount(totalStudents);
 
-      // Kendi girdiği dini ders sonuçlarını getir
-      const resultsPromise = getDocs(
+      const resultsSnap = await getDocs(
         query(collection(db, COLLECTIONS.RELIGIOUS_EXAM_RESULTS), where('hocaId', '==', user.id))
       );
 
-      const [classDoc, studentsSnap, resultsSnap] = await Promise.all([
-        classPromise,
-        studentsPromise,
-        resultsPromise,
-      ]);
-
-      if (classDoc?.exists()) {
-        const classData = classDoc.data() as Class;
-        setClassName(classData.name);
-      }
-
-      setStudentCount(studentsSnap?.size ?? 0);
-
       const results = resultsSnap.docs
         .map((d) => ({ id: d.id, ...d.data() } as ReligiousExamResult))
-        .sort((a, b) => {
-          const aTime = a.createdAt?.toMillis?.() ?? 0;
-          const bTime = b.createdAt?.toMillis?.() ?? 0;
-          return bTime - aTime;
-        })
+        .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0))
         .slice(0, 5);
       setRecentResults(results);
     } catch {
@@ -83,13 +65,13 @@ export default function HocaDashboard() {
     >
       <Header
         title="Panel"
-        subtitle={seviyeLabel ? `${user?.fullName} • ${seviyeLabel}` : user?.fullName}
+        subtitle={seviyeLabel ? `${user?.fullName} - ${seviyeLabel}` : user?.fullName}
         onMenu={openDrawer}
       />
 
       <View style={styles.statsRow}>
-        <StatCard title="Öğrencim" value={studentCount} icon="👨‍🎓" color="#2563EB" />
-        <StatCard title="Sınıfım" value={className ? 1 : 0} icon="🕌" color="#16A34A" />
+        <StatCard title="Öğrencilerim" value={studentCount} icon="👨‍🎓" color="#2563EB" />
+        <StatCard title="Sınıflarım" value={classCount} icon="🕌" color="#16A34A" />
       </View>
 
       <View style={styles.section}>
@@ -122,10 +104,6 @@ export default function HocaDashboard() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { padding: 20, paddingBottom: 8 },
-  greeting: { fontSize: 14 },
-  name: { fontSize: 24, fontWeight: '800', marginTop: 4 },
-  badgeRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
   statsRow: { flexDirection: 'row', paddingHorizontal: 12 },
   section: { padding: 16 },
   sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
