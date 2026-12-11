@@ -13,7 +13,7 @@ const firebaseConfig = {
   storageBucket: 'BURAYA_FIREBASE_PROJE_ID.firebasestorage.app',
   messagingSenderId: 'BURAYA_FIREBASE_MESSAGINGSENDERID',
   appId: 'BURAYA_FIREBASE_APPID',
-  measurementId: 'G-MC5H6MQSVB',
+  measurementId: 'BURAYA_FIREBASE_MEASUREMENT_ID',
 };
 
 const app = initializeApp(firebaseConfig);
