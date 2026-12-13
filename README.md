@@ -1,4 +1,4 @@
-# Öğrenci Takip Mobil – Mobil Öğrenci Takip Sistemi
+# Öğrenci Takip Mobil
 
 [Türkçe](#türkçe) | [English](#english)
 

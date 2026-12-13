@@ -173,7 +173,7 @@ $roleLabels = [
                 <div class="success-icon">✅</div>
                 <h2>Şifreniz Oluşturuldu!</h2>
                 <p>Hesabınız kullanıma açılmıştır.<br><br>
-                <strong>Öğrenci Takip Mobil</strong> mobil uygulamasından<br>
+                <strong>Öğrenci Takip Mobil</strong> uygulamasından<br>
                 TC kimlik numaranız ve belirlediğiniz şifre ile<br>
                 giriş yapabilirsiniz.</p>
             </div>
