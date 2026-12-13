@@ -3,7 +3,8 @@ require_once 'config.php';
 require_once 'smtp-mail.php';
 
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
+// Sadece kendi sitemizden gelen tarayıcı isteklerine izin ver (mobil uygulama CORS'tan etkilenmez)
+header('Access-Control-Allow-Origin: ' . SITE_URL);
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 
@@ -30,6 +31,20 @@ if (empty($to) || empty($token) || empty($fullName)) {
     echo json_encode(['error' => 'email, fullName ve token zorunludur']);
     exit;
 }
+
+// Güvenlik: Sadece uygulamanın gerçekten oluşturduğu, henüz kullanılmamış bir şifre
+// belirleme bağlantısı için ve o bağlantıya kayıtlı e-posta adresine gönderim yapılır.
+// Böylece bu adres başkaları tarafından istenilen kişiye e-posta göndermek için kullanılamaz.
+$tokenKaydi = sifreTokeniGetir($token);
+if (!$tokenKaydi || $tokenKaydi['used'] || strcasecmp($tokenKaydi['contactEmail'], $to) !== 0) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Geçersiz veya kullanılmış bağlantı']);
+    exit;
+}
+
+// Ad ve TC kullanıcıdan değil, kayıttan alınır; e-postaya yazılmadan önce HTML'e karşı korunur
+$fullName = htmlspecialchars($tokenKaydi['fullName'] !== '' ? $tokenKaydi['fullName'] : $fullName, ENT_QUOTES, 'UTF-8');
+$tc = htmlspecialchars($tokenKaydi['tc'], ENT_QUOTES, 'UTF-8');
 
 $setupLink = SITE_URL . '/sifre-belirle.php?token=' . urlencode($token);
 
@@ -70,4 +85,26 @@ if ($result === true) {
 } else {
     http_response_code(500);
     echo json_encode(['error' => $result]);
+}
+
+
+// Firestore'daki şifre belirleme kaydını okur (sifre-belirle.php ile aynı kaynak)
+function sifreTokeniGetir($token) {
+    $ch = curl_init(FIRESTORE_BASE_URL . '/passwordTokens/' . urlencode($token));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+    $yanit = json_decode(curl_exec($ch), true);
+    curl_close($ch);
+
+    if (!$yanit || isset($yanit['error']) || !isset($yanit['fields'])) {
+        return null;
+    }
+    $alan = $yanit['fields'];
+    return [
+        'contactEmail' => isset($alan['contactEmail']['stringValue']) ? $alan['contactEmail']['stringValue'] : '',
+        'fullName' => isset($alan['fullName']['stringValue']) ? $alan['fullName']['stringValue'] : '',
+        'tc' => isset($alan['tc']['stringValue']) ? $alan['tc']['stringValue'] : '',
+        'used' => isset($alan['used']['booleanValue']) ? $alan['used']['booleanValue'] : false,
+    ];
 }

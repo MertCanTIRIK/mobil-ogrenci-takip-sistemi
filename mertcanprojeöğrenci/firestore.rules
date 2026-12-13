@@ -33,9 +33,17 @@ service cloud.firestore {
     }
 
     // Users: admin full, users read own doc
+    // Kullanıcı kendi kaydını güncelleyebilir ama rol, kurum, sınıf ve veli
+    // bağlantısı gibi yetki alanlarını değiştiremez (kendini admin yapamaz).
     match /users/{userId} {
       allow read: if isAdmin() || isOwner(userId);
-      allow write: if isAdmin() || isOwner(userId);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isOwner(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+          ['role', 'schoolId', 'schoolIds', 'classId', 'classIds', 'parentId', 'studentIds', 'tc', 'isActive']
+        )
+      );
     }
 
     // Students: admin full, teacher read own school, parent read own child, student read own
